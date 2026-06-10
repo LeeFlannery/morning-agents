@@ -80,6 +80,7 @@ uv run pytest evals/test_persistence.py evals/test_cross_reference.py \
 ## Gotchas
 
 - **`morning-agents` exits 1 whenever any agent errors**, including the expected no-API-key error. In scripts with `set -e`, wrap it in `|| true` (smoke.sh does).
+- **`github-mcp-server` needs `GITHUB_TOKEN` at spawn time, not call time.** Without it the Go binary prints `GITHUB_PERSONAL_ACCESS_TOKEN not set` and exits, ServerManager logs `failed to start 'github-mcp': Connection closed`, and `pr_queue` errors with `MCP servers unavailable: github-mcp`. The Bun servers (`homebrew-mcp`, `devenv-mcp`) spawn fine without any secrets; only the Claude call inside the agent fails.
 - **Port 5173 may already be in use** if a dev server is running; smoke.sh uses 5199 with `--strictPort` to avoid the clash.
 - **zsh eats `===`** in inline `echo ===` separators (`=cmd` filename expansion). Quote it.
 - **runs/ is gitignored** and the dashboard reads it live; an empty `runs/` gives an empty but working dashboard.
@@ -89,3 +90,4 @@ uv run pytest evals/test_persistence.py evals/test_cross_reference.py \
 
 - **`[ERROR] account is not signed in` from `op`**: 1Password CLI session expired. `op signin` interactively (cannot be done by an agent), then retry `op run ...`.
 - **Agent `status: error` with `Could not resolve authentication method. Expected either api_key or auth_token...`**: no `ANTHROPIC_API_KEY` in env. Expected without `op run`; the orchestrator and MCP servers still ran fine.
+- **`pr_queue` errors `MCP servers unavailable: github-mcp`**: no `GITHUB_TOKEN` in env, so the Go server died at startup. Run under `op run --env-file=op.env -- ...` or test with `-a devenv` / `-a brewmaster` instead.
