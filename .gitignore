@@ -25,9 +25,11 @@ op.env
 .vscode/
 .idea/
 
-# Claude Code local files
-.claude/
-CLAUDE.md
+# Claude Code local-only files (skills/ and agents/ are tracked)
+.claude/settings.local.json
+.claude/agent-memory/
+.claude/local-readme.md
+.claude/SCRIPT_LOCAL.md
 
 # MkDocs build output
 site/
