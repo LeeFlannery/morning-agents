@@ -43,4 +43,4 @@ jobs:
       - uses: astral-sh/setup-uv@v5
       - run: uv sync --locked
       - name: Run the golden evals with the LLM judge
-        run: uv run pytest -m golden -s
+        run: uv run pytest -m golden -s -o log_cli=true -o log_cli_level=INFO
