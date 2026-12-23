@@ -1,10 +1,12 @@
 site_name: morning-agents
-site_description: A CLI morning briefing tool powered by MCP agents and Claude.
+site_url: https://leeflannery.github.io/morning-agents/
+site_description: A Python CLI that runs a morning briefing for developers, with agents backed by MCP servers and Claude.
 repo_url: https://github.com/LeeFlannery/morning-agents
 repo_name: LeeFlannery/morning-agents
 
 theme:
   name: material
+  custom_dir: overrides
   palette:
     scheme: slate
     primary: indigo
@@ -13,23 +15,28 @@ theme:
     - navigation.tabs
     - navigation.sections
     - navigation.top
+    - navigation.footer
     - content.code.copy
 
 nav:
   - Home: index.md
-  - Quickstart: quickstart.md
-  - Keys and Secrets: secrets.md
-  - Architecture: architecture.md
-  - Agents: agents.md
-  - Contracts: contracts.md
-  - Skills: skills.md
-  - CLI Reference: cli.md
-  - Adding an Agent: adding-agents.md
-  - Evals: evals.md
+  - Get started:
+      - Quickstart: quickstart.md
+      - Keys and Secrets: secrets.md
+      - CLI Reference: cli.md
+  - How it works:
+      - Architecture: architecture.md
+      - Agents: agents.md
+      - Contracts: contracts.md
+      - Skills: skills.md
+  - Build on it:
+      - Adding an Agent: adding-agents.md
+      - Evals: evals.md
 
 markdown_extensions:
   - pymdownx.highlight
   - pymdownx.superfences
   - admonition
+  - attr_list
   - toc:
       permalink: true

@@ -1,59 +1,62 @@
 # Architecture
 
-## Overview
-
-```
+```text
 CLI (cli.py)
   └─ Orchestrator (orchestrator/)
-       ├─ ServerManager          starts MCP servers, holds ClientSession objects
-       ├─ ResourceContext        semaphore + workspace root + briefing ID
-       ├─ execute_dag()          topological execution via graphlib.TopologicalSorter
-       │    ├─ depth 0: [BrewmasterAgent, DevEnvAgent, PRQueueAgent]  (concurrent)
-       │    └─ depth 1: [CrossRefAgent]  (receives depth-0 results as upstream)
-       ├─ persist_briefing()     writes runs/brief-YYYY-MM-DD-HHMMSS.json
-       └─ BriefingOutput         final contract, JSON to stdout
+       ├─ ServerManager       starts MCP servers, holds their sessions
+       ├─ ResourceContext     semaphore, workspace root, briefing ID
+       ├─ execute_dag()       runs agents in dependency order
+       │    ├─ depth 0: Brewmaster, DevEnv, PR Queue   (together)
+       │    └─ depth 1: Cross-Reference                (gets depth-0 results)
+       ├─ persist_briefing()  writes runs/brief-YYYY-MM-DD-HHMMSS.json
+       └─ BriefingOutput      the final contract, JSON to stdout
 ```
 
 ## Components
 
-### CLI (`morning_agents/cli.py`)
+### CLI
 
-Typer app. Parses options, constructs agent classes, runs the orchestrator, renders output. Subcommands (`history`, `last`, `show`) use the persistence layer directly.
+`morning_agents/cli.py`
 
-### Orchestrator (`morning_agents/orchestrator/`)
+A Typer app. It parses options, picks the agent classes, runs the orchestrator and renders the result. `history`, `last` and `show` read saved runs through the persistence layer. `eval` and `diff` call into `evals/`.
 
-The orchestrator package has four modules:
+### Orchestrator
 
-| Module | Responsibility |
+`morning_agents/orchestrator/`
+
+| Module | Does |
 |---|---|
-| `orchestrator.py` | Briefing lifecycle: setup, DAG execution, result assembly, persist |
-| `dag_executor.py` | `execute_dag()` — topological sort, concurrency, failure isolation |
-| `server_manager.py` | MCP server process lifecycle, `ClientSession` management |
-| `resources.py` | `ResourceContext` dataclass injected into every agent |
+| `orchestrator.py` | One briefing from start to finish: setup, DAG execution, result assembly, save |
+| `dag_executor.py` | `execute_dag()`: topological sort, concurrency, failure isolation |
+| `server_manager.py` | Starts and stops MCP server processes, holds each `ClientSession` |
+| `resources.py` | `ResourceContext`, passed to every agent |
 
-**DAG execution flow:**
+How `execute_dag()` runs the agents:
 
-1. Build dependency graph from each agent's `depends_on`
-2. Dependencies are *soft*: if a declared dependency is not in the active agent set, it is silently ignored rather than erroring (supports partial runs)
-3. `TopologicalSorter.get_ready()` yields each tier of agents that have no remaining unfinished dependencies
-4. Each tier runs concurrently via `asyncio.gather`
-5. Failed agents cascade: dependents are skipped and marked as errors, but independent agents still run
-6. Each `run()` call is gated by a shared `asyncio.Semaphore` (default: 4) to prevent rate-limit hammering on the Anthropic API
+1. It builds the dependency graph from each agent's `depends_on`.
+2. A dependency that isn't in the run is ignored, so `--agent cross_ref --agent devenv` still works.
+3. `graphlib.TopologicalSorter.get_ready()` yields the agents whose dependencies are done, and that group runs together under `asyncio.gather`.
+4. When an agent fails, the agents that depend on it are skipped and marked as errors. The others still run.
+5. A shared `asyncio.Semaphore` allows at most 4 agents in `run()` at once (`MAX_CONCURRENT_API_CALLS`). `--no-parallel` makes it 1. Calls inside one agent, such as Brewmaster's batches, are not limited by it.
 
-### ResourceContext (`morning_agents/orchestrator/resources.py`)
+### ResourceContext
 
-Frozen dataclass injected into every agent at construction time. Holds:
+`morning_agents/orchestrator/resources.py`
 
-- `semaphore` — shared concurrency gate for API calls
-- `workspace_root` — base path for per-run agent workspaces (`runs/`)
-- `briefing_id` — current run ID (used to namespace workspaces)
-- `server_manager` — reference for agents that need direct session access
+A frozen dataclass given to every agent when it is constructed:
 
-Agents with `workspace_type = "scratch"` or `"persistent"` call `self.workspace` to get their isolated `runs/<briefing_id>/<agent_name>/` directory.
+- `semaphore`: the gate from step 5
+- `workspace_root`: base path for agent workspaces (`runs/`)
+- `briefing_id`: the current run ID
+- `server_manager`: the running `ServerManager`
 
-### BaseAgent (`morning_agents/agents/base.py`)
+An agent with `workspace_type` set to `"scratch"` or `"persistent"` gets a `runs/<briefing_id>/<agent_name>/` directory from `self.workspace`. The two values behave the same today, and none of the four shipped agents uses a workspace.
 
-Abstract base class. Subclasses must define three class attributes:
+### BaseAgent
+
+`morning_agents/agents/base.py`
+
+The abstract base class. A subclass defines three class attributes and two methods:
 
 ```python
 class MyAgent(BaseAgent):
@@ -63,7 +66,10 @@ class MyAgent(BaseAgent):
 
     # Optional:
     depends_on = ["other_agent"]       # upstream agents (default: [])
-    workspace_type = "scratch"         # "none" | "scratch" | "persistent"
+    workspace_type = "scratch"         # "none" (default) | "scratch" | "persistent"
+    model = HAIKU                      # default: MODEL from config.py
+
+    def get_system_prompt(self) -> str: ...
 
     async def run(
         self,
@@ -72,39 +78,54 @@ class MyAgent(BaseAgent):
     ) -> AgentResult: ...
 ```
 
-`upstream` is `None` for depth-0 agents, and `{agent_name: AgentResult}` for agents that declared `depends_on`.
+`upstream` is `None` for agents with no dependencies, and `{agent_name: AgentResult}` for agents that declared `depends_on`.
 
-### ServerManager (`morning_agents/orchestrator/server_manager.py`)
+### ServerManager
 
-Starts and shuts down MCP servers as child processes over stdio. Deduplicates: if multiple agents need the same server, it starts once and shares the `ClientSession`. Server configs live in `config.py → SERVER_REGISTRY`.
+`morning_agents/orchestrator/server_manager.py`
 
-### Persistence (`morning_agents/persistence.py`)
+Starts MCP servers as child processes over stdio and shuts them down after the run. If several agents need the same server, it starts once and they share the session. Server definitions are in `SERVER_REGISTRY` in `config.py`.
 
-Saves/loads briefing runs as JSON files in `runs/`. Files are named `brief-YYYY-MM-DD-HHMMSS.json`.
+### Persistence
 
-### Cross-Reference Engine (`morning_agents/skills/cross_reference.py`)
+`morning_agents/persistence.py`
 
-Rule-based correlation. Each `CorrelationRule` receives all `AgentResult` objects and returns `CrossReference` objects. Rules are registered in `CORRELATION_RULES`. The `CrossRefAgent` wraps this engine as a proper DAG node with `depends_on = ["brewmaster", "devenv", "pr_queue"]`.
+Saves and loads runs as JSON files in `runs/`, named `brief-YYYY-MM-DD-HHMMSS.json`.
 
-## Data Flow
+### Cross-reference rules
 
-```
+`morning_agents/skills/cross_reference.py`
+
+Each `CorrelationRule` receives every `AgentResult` and returns `CrossReference` objects. Active rules are listed in `CORRELATION_RULES`. `CrossRefAgent` runs them as a DAG node with `depends_on = ["brewmaster", "devenv", "pr_queue"]`. The one rule that ships is described under [Skills](skills.md#cross_referencepy).
+
+## Data flow
+
+For an agent that calls Claude:
+
+```text
 MCP tool call → raw result
   → parse_tool_result() → dict
-  → Claude (messages.create) → JSON string
-  → extract_json() → parsed dict
+  → Claude (messages.create) → text
+  → extract_json() → dict
   → Finding objects
   → AgentResult
-  → DAG executor collects all AgentResults
+```
+
+PR Queue parses GitHub's search reply with its own `parse_search_result()`. Cross-Reference calls neither MCP nor Claude.
+
+Then, for the run:
+
+```text
+all AgentResults
   → CrossRefAgent correlates findings (depth 1)
-  → BriefingOutput (agent_results + cross_references + execution metadata)
+  → BriefingOutput (agent_results, cross_references, execution)
   → persist_briefing() → runs/brief-*.json
-  → stdout (JSON) + stderr (Rich)
+  → stderr (rendered briefing) and stdout (JSON)
 ```
 
 ## ExecutionMeta
 
-Every `BriefingOutput` now includes an `execution` field:
+Every `BriefingOutput` has an `execution` field that records how the run was ordered:
 
 ```json
 {
@@ -121,11 +142,11 @@ Every `BriefingOutput` now includes an `execution` field:
 }
 ```
 
-This makes the execution topology inspectable without needing to understand the source.
+`retries` is reserved. It is always empty today.
 
-## Stdout vs Stderr
+## Stdout and stderr
 
 | Stream | Content | Why |
 |---|---|---|
-| stderr | Rich rendering, progress | Human-readable, doesn't pollute pipes |
-| stdout | `BriefingOutput` JSON | Pipeable, scriptable |
+| stderr | The rendered briefing, printed once when the run finishes | For reading; stays out of pipes |
+| stdout | `BriefingOutput` JSON | For piping and scripts |

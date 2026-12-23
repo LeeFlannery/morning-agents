@@ -1,25 +1,39 @@
 # Evals
 
-morning-agents has three kinds of tests, all in `evals/`. `evals/conftest.py` sorts them so you can run each group alone.
+The tests are in `evals/`, in three groups. `evals/conftest.py` sorts them so you can run each group alone.
 
-| Group | Files | Needs | Run with |
-|---|---|---|---|
-| Free tests | everything not listed below | nothing | `uv run pytest -m "not golden and not live"` |
-| Golden evals | `test_golden_*.py` | `ANTHROPIC_API_KEY` | `uv run pytest -m golden -s` |
-| Live tests | `test_brewmaster.py`, `test_devenv.py`, `test_homebrew_mcp.py`, `test_orchestrator.py`, `test_pr_queue.py` | a Mac with Homebrew, Bun, `github-mcp-server` and all three [keys](secrets.md) | `uv run pytest -m live` |
+**Free tests** need nothing. They are every test file not named below.
 
-Run them from the repo folder. To pass keys from a `.env` file, use `uv run --env-file .env pytest -m golden -s`.
+```bash
+uv run pytest -m "not golden and not live"
+```
 
----
+**Golden evals** are the `test_golden_*.py` files. They need `ANTHROPIC_API_KEY`.
+
+```bash
+uv run --env-file .env pytest -m golden -s
+```
+
+**Live tests** inspect a real Mac. They need Homebrew, Bun, `github-mcp-server` and all three [keys](secrets.md). The files are `test_brewmaster.py`, `test_devenv.py`, `test_homebrew_mcp.py`, `test_orchestrator.py` and `test_pr_queue.py`.
+
+```bash
+uv run --env-file .env pytest -m live
+```
+
+Run them from the repo folder.
 
 ## Golden evals
 
 A golden eval runs one real agent against frozen tool output, then asks a second model to grade the findings.
 
-1. **Frozen fixtures.** `evals/golden/<agent>/*.json` holds recorded MCP tool results. `MockMCPSession` in `evals/mocks.py` replays them, so no MCP server runs.
+1. **Frozen fixtures.** Each folder in `evals/golden/` holds the tool output for one suite. `MockMCPSession` in `evals/mocks.py` replays it, so no MCP server runs.
 2. **The agent runs for real.** It calls Claude with the frozen data and builds `Finding` objects as usual.
-3. **The judge grades it.** `evals/judge.py` sends the input, the findings and one criterion at a time to the judge model (`JUDGE_MODEL` in `config.py`). The judge records `passed` and its reasoning through a forced tool call.
-4. **The score gates.** An agent passes when at least 80% of its checks pass.
+3. **The judge grades it.** `evals/judge.py` sends the input, the findings and one criterion at a time to the judge model (`JUDGE_MODEL` in `config.py`, currently Claude Haiku 4.5). The judge records `passed` and its reasoning through a forced tool call.
+4. **The score gates.** A suite passes when at least 80% of its checks pass.
+
+There are five suites with 21 checks between them: `brewmaster`, `brewmaster_long`, `devenv`, `pr_queue` and `cross_ref`. `brewmaster_long` is a list of 47 outdated packages. Besides its judged checks, its test file checks in plain Python that every package got a finding and that four sampled packages have the right jump and severity.
+
+The PR Queue suite puts `GITHUB_USERNAME` in the prompt. Its fixture was written for the username `lee`, which is what CI sets.
 
 Criteria live next to the fixtures in `criteria.yaml`:
 
@@ -43,9 +57,7 @@ checks:
 uv run --env-file .env morning-agents eval
 ```
 
-This runs the same four suites and prints each check with the judge's reasoning. Use `uv run` from the repo folder: the `evals` package is not part of the installed CLI.
-
----
+This runs the five suites and prints each check with the judge's reasoning. It skips the plain-Python checks and always exits `0`, so use `pytest -m golden` as the gate. Use `uv run` from the repo folder: the `evals` package is not part of the installed CLI.
 
 ## CI checks
 
@@ -58,9 +70,7 @@ This runs the same four suites and prints each check with the judge's reasoning.
 
 To make them a gate, add a branch protection rule for `main` that requires both checks. The secret setup is in [Keys and Secrets](secrets.md#in-github-actions).
 
-Live tests don't run in CI. They inspect a real Mac.
-
----
+Live tests don't run in CI.
 
 ## Comparing runs
 
@@ -71,9 +81,14 @@ uv run morning-agents diff brief-2026-03-15-071418
 uv run morning-agents diff brief-2026-03-15-071418 --run-b brief-2026-03-16-070201
 ```
 
-With one ID, the baseline is compared with the most recent run. It flags an agent that succeeded before and now fails (critical), a drop in finding count, severity or detail, and a change in DAG stages (warnings). It exits non-zero on any critical flag.
+With one ID, the baseline is compared with the most recent run. One flag is critical: an agent that succeeded in the baseline and now fails. The rest are warnings:
 
----
+- the finding count fell below half the baseline
+- `action_needed` findings rose to three times the baseline or more
+- the average `detail` length fell below 60% of the baseline
+- the DAG stages changed
+
+An agent that is in only one of the two runs is not compared. `diff` exits `1` on a critical flag.
 
 ## Schemas stay in step
 
