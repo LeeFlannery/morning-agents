@@ -49,3 +49,34 @@ def test_judge_prompt_includes_the_last_finding(monkeypatch: pytest.MonkeyPatch)
     findings.append({"id": "brew-doc-001", "detail": "node is not writable"})
     prompt = _build_judge_prompt("brewmaster", findings, {"id": "c1", "description": "d"}, {})
     assert "brew-doc-001" in prompt
+
+
+def test_judge_sees_all_of_a_long_findings_list(monkeypatch: pytest.MonkeyPatch) -> None:
+    import json
+    from pathlib import Path
+
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key-not-used")
+    from evals.judge import _build_judge_prompt
+
+    golden = Path("evals/golden/brewmaster_long")
+    outdated = json.loads((golden / "outdated_packages.json").read_text())["output"]
+    packages = outdated["formulae"] + outdated["casks"]
+    assert len(packages) >= 40
+    findings = [
+        {"id": f"brew-{i:03d}", "title": p["name"], "detail": "x" * 300, "metadata": {"tool_id": p["name"]}}
+        for i, p in enumerate(packages, start=1)
+    ]
+    findings.append({"id": "brew-doc-001", "detail": "deprecated formulae"})
+    prompt = _build_judge_prompt("brewmaster", findings, {"id": "c1", "description": "d"}, {"list_outdated": outdated})
+    for p in packages:
+        assert f'"tool_id": "{p["name"]}"' in prompt
+    assert "brew-doc-001" in prompt
+
+
+def test_judge_refuses_input_it_would_have_to_cut(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key-not-used")
+    from evals import judge
+
+    monkeypatch.setattr(judge, "MAX_PROMPT_CHARS", 100)
+    with pytest.raises(ValueError, match="over the judge's"):
+        judge._build_judge_prompt("a", [{"detail": "x" * 500}], {"id": "c1", "description": "d"}, {})

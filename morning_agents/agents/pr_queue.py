@@ -16,7 +16,7 @@ from morning_agents.contracts.models import (
     Severity,
     ToolCall,
 )
-from morning_agents.skills.mcp_utils import call_tool, extract_json, strip_fences
+from morning_agents.skills.mcp_utils import call_tool, extract_json, parse_failure_message, strip_fences
 from morning_agents.skills.time_context import relative_time
 from morning_agents.skills.timing import elapsed_ms, ms_timer
 
@@ -34,6 +34,36 @@ GITHUB_USERNAME = os.environ.get("GITHUB_USERNAME", "")
 # Currently a single GITHUB_TOKEN is passed to github-mcp-server at startup,
 # so queries only hit one account. Need to think through how to parameterize
 # the server config or run multiple instances with different tokens.
+
+
+class GitHubSearchError(Exception):
+    """The GitHub search did not return a list of pull requests."""
+
+
+def parse_search_result(result) -> list[dict]:
+    """Return the pull requests in a search_pull_requests result.
+
+    Raises GitHubSearchError when the tool reported an error or returned
+    something that is not a search result, such as a rejected token.
+    """
+    text = result.content[0].text if result.content else ""
+    if getattr(result, "isError", False):
+        raise GitHubSearchError(text[:200] or "the tool returned an error")
+    try:
+        data = json.loads(strip_fences(text))
+    except json.JSONDecodeError:
+        raise GitHubSearchError(f"unreadable response: {text[:200]}") from None
+    if isinstance(data, list):
+        return data
+    # GitHub search returns {"total_count": N, "items": [...]}. With no
+    # matches, github-mcp-server leaves "items" out entirely:
+    # {"total_count": 0, "incomplete_results": false, "search_type": "lexical"}
+    if isinstance(data, dict):
+        if isinstance(data.get("items"), list):
+            return data["items"]
+        if data.get("total_count") == 0 and "items" not in data:
+            return []
+    raise GitHubSearchError(f"unexpected response: {text[:200]}")
 
 
 class PRQueueAgent(BaseAgent):
@@ -91,22 +121,26 @@ class PRQueueAgent(BaseAgent):
                 success=True,
             ))
 
-        # Parse raw results — the github-mcp server returns content as text
-        def _parse_search(result) -> list[dict]:
-            if result is None:
-                return []
-            try:
-                text = result.content[0].text
-                data = json.loads(strip_fences(text))
-                if isinstance(data, list):
-                    return data
-                # GitHub search returns {"total_count": N, "items": [...]}
-                return data.get("items", [])
-            except Exception:
-                return []
-
-        review_prs = _parse_search(review_result)
-        author_prs = _parse_search(author_result)
+        # Parse raw results — the github-mcp server returns content as text.
+        # A failed search must surface as an error: treating it as "no PRs"
+        # would report an all-clear when GitHub rejected the token.
+        try:
+            if review_result is None or author_result is None:
+                raise GitHubSearchError("github-mcp does not offer the search_pull_requests tool")
+            review_prs = parse_search_result(review_result)
+            author_prs = parse_search_result(author_result)
+        except GitHubSearchError as exc:
+            completed_at = datetime.now(tz=timezone.utc)
+            return AgentResult(
+                agent_name=self.name,
+                agent_display_name=self.display_name,
+                status=AgentStatus.error,
+                started_at=started_at,
+                completed_at=completed_at,
+                duration_ms=elapsed_ms(started_at, completed_at),
+                tool_calls=[tc.model_copy(update={"success": False}) for tc in tool_calls],
+                error=f"GitHub search failed: {exc}",
+            )
 
         # Deduplicate by PR number+repo
         seen: set[str] = set()
@@ -194,7 +228,7 @@ class PRQueueAgent(BaseAgent):
                 completed_at=completed_at,
                 duration_ms=elapsed_ms(started_at, completed_at),
                 tool_calls=tool_calls,
-                error=f"Failed to parse Claude response as JSON: {strip_fences(response.content[0].text)[:200]}",
+                error=parse_failure_message(response),
             )
 
         now = datetime.now(tz=timezone.utc)
