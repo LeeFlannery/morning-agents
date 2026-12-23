@@ -116,3 +116,13 @@ async def test_homebrew_tool_error_is_an_error_not_an_all_clear(brewmaster, monk
     result = await _run(brewmaster, monkeypatch, EchoClient(), fixtures)
     assert result.status.value == "error"
     assert "brew not available" in result.error
+
+
+async def test_coverage_check_names_the_missing_packages(brewmaster, monkeypatch) -> None:
+    from evals.coverage import missing_packages
+
+    fixtures = _fixtures(5)
+    result = await _run(brewmaster, monkeypatch, EchoClient(), fixtures)
+    assert missing_packages(fixtures["list_outdated"], result) == []
+    result.findings = [f for f in result.findings if f.metadata.get("package") != "pkg3"]
+    assert missing_packages(fixtures["list_outdated"], result) == ["pkg3"]

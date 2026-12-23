@@ -11,9 +11,21 @@ from morning_agents.config import JUDGE_MODEL
 _client = anthropic.AsyncAnthropic()
 
 
-# Cap on each JSON block in the judge prompt. At 3000 the judge never saw
-# Brewmaster's last finding (the brew doctor warning) and failed that check.
-MAX_PROMPT_CHARS = 20000
+# Limit on each JSON block in the judge prompt. The judge must see everything
+# it grades: at 3000 characters it never saw Brewmaster's last finding. A
+# block over the limit raises instead of being cut silently.
+MAX_PROMPT_CHARS = 150_000
+
+
+def _block(label: str, value: object) -> str:
+    text = json.dumps(value, indent=2, default=str)
+    if len(text) > MAX_PROMPT_CHARS:
+        raise ValueError(
+            f"{label} is {len(text)} characters, over the judge's {MAX_PROMPT_CHARS} limit. "
+            "Shrink the fixture or raise MAX_PROMPT_CHARS; the judge is never shown a cut-off list."
+        )
+    return text
+
 
 VERDICT_TOOL = {
     "name": "record_verdict",
@@ -86,12 +98,12 @@ def _build_judge_prompt(
 
 The agent received this input data:
 <input>
-{json.dumps(frozen_input, indent=2, default=str)[:MAX_PROMPT_CHARS]}
+{_block("The frozen input", frozen_input)}
 </input>
 
 The agent produced these findings:
 <findings>
-{json.dumps(findings, indent=2, default=str)[:MAX_PROMPT_CHARS]}
+{_block("The findings list", findings)}
 </findings>
 
 Evaluate this specific criterion:
