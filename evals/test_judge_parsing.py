@@ -39,3 +39,13 @@ def test_cut_off_reply_fails_and_says_why(parse) -> None:
     result = parse("c1", _response(text_only, stop_reason="max_tokens"))
     assert result.passed is False
     assert "max_tokens" in result.reasoning
+
+
+def test_judge_prompt_includes_the_last_finding(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key-not-used")
+    from evals.judge import _build_judge_prompt
+
+    findings = [{"id": f"brew-{i:03d}", "detail": "x" * 600} for i in range(1, 7)]
+    findings.append({"id": "brew-doc-001", "detail": "node is not writable"})
+    prompt = _build_judge_prompt("brewmaster", findings, {"id": "c1", "description": "d"}, {})
+    assert "brew-doc-001" in prompt

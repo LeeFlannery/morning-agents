@@ -11,6 +11,10 @@ from morning_agents.config import JUDGE_MODEL
 _client = anthropic.AsyncAnthropic()
 
 
+# Cap on each JSON block in the judge prompt. At 3000 the judge never saw
+# Brewmaster's last finding (the brew doctor warning) and failed that check.
+MAX_PROMPT_CHARS = 20000
+
 VERDICT_TOOL = {
     "name": "record_verdict",
     "description": "Record whether the agent's findings meet the criterion.",
@@ -82,12 +86,12 @@ def _build_judge_prompt(
 
 The agent received this input data:
 <input>
-{json.dumps(frozen_input, indent=2, default=str)[:3000]}
+{json.dumps(frozen_input, indent=2, default=str)[:MAX_PROMPT_CHARS]}
 </input>
 
 The agent produced these findings:
 <findings>
-{json.dumps(findings, indent=2, default=str)[:3000]}
+{json.dumps(findings, indent=2, default=str)[:MAX_PROMPT_CHARS]}
 </findings>
 
 Evaluate this specific criterion:
