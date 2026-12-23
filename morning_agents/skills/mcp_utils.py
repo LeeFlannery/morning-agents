@@ -19,6 +19,20 @@ def strip_fences(text: str) -> str:
     )
 
 
+def extract_json(text: str) -> Any:
+    """Parse the JSON value in a model reply, ignoring anything around it.
+
+    Models sometimes wrap JSON in code fences or add a sentence before or
+    after it. This parses from the first "{" or "[" and ignores what follows
+    the value. Raises json.JSONDecodeError if that value is missing or cut off.
+    """
+    starts = [i for i in (text.find("{"), text.find("[")) if i != -1]
+    if not starts:
+        raise json.JSONDecodeError("No JSON value found", text, 0)
+    value, _ = json.JSONDecoder().raw_decode(text, min(starts))
+    return value
+
+
 def parse_tool_result(result: Any) -> dict:
     """Parse a JSON MCP tool result, stripping markdown fences if present."""
     return json.loads(strip_fences(result.content[0].text))

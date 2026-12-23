@@ -16,7 +16,7 @@ from morning_agents.contracts.models import (
     Severity,
     ToolCall,
 )
-from morning_agents.skills.mcp_utils import call_tool, parse_tool_result, strip_fences
+from morning_agents.skills.mcp_utils import call_tool, extract_json, parse_tool_result, strip_fences
 from morning_agents.skills.semver import classify
 from morning_agents.skills.severity import from_version_jump
 from morning_agents.skills.timing import elapsed_ms, ms_timer
@@ -91,7 +91,7 @@ class DevEnvAgent(BaseAgent):
 
         # ── Step 3: parse Claude response into Findings ───────────────────────
         try:
-            parsed = json.loads(strip_fences(response.content[0].text))
+            parsed = extract_json(response.content[0].text)
         except json.JSONDecodeError:
             completed_at = datetime.now(tz=timezone.utc)
             return AgentResult(
