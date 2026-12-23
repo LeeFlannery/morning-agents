@@ -1,6 +1,6 @@
 # morning-agents
 
-> A Python CLI that runs a morning briefing for developers. Agents run in parallel, each backed by an MCP server, and report typed findings about Homebrew packages, dev tool versions and GitHub pull requests. Every run produces one JSON document, `BriefingOutput`, on stdout and in `runs/`.
+> A Python CLI that runs a morning briefing for developers. Three agents run in parallel, each backed by an MCP server, then a fourth correlates what they found. They report typed findings about Homebrew packages, dev tool versions and GitHub pull requests. Every run produces one JSON document, `BriefingOutput`, on stdout and in `runs/`.
 
 Key facts:
 

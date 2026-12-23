@@ -2,7 +2,7 @@
 
 **Docs: [leeflannery.github.io/morning-agents](https://leeflannery.github.io/morning-agents/)**
 
-A CLI morning briefing for a developer on a Mac, built on Claude and MCP. Run it and a set of agents works in parallel, each backed by an MCP server, and drops a structured terminal briefing: Homebrew health, dev tool versions and GitHub PRs.
+A CLI morning briefing for a developer on a Mac, built on Claude and MCP. Run it and three agents work in parallel, each backed by an MCP server, a fourth cross-references what they found, and you get a structured terminal briefing: Homebrew health, dev tool versions and GitHub PRs.
 
 Inspired by Julia Cameron's ["Morning Pages"](https://amzn.to/4d9HFNd) from *The Artist's Way*.
 
