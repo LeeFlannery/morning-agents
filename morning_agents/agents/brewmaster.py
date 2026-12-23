@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 from datetime import datetime, timezone
 
 import anthropic
@@ -16,12 +17,13 @@ from morning_agents.contracts.models import (
     Severity,
     ToolCall,
 )
-from morning_agents.skills.mcp_utils import call_tool, parse_tool_result, strip_fences
+from morning_agents.skills.mcp_utils import call_tool, extract_json, parse_tool_result, strip_fences
 from morning_agents.skills.semver import classify
 from morning_agents.skills.severity import from_version_jump
 from morning_agents.skills.timing import elapsed_ms, ms_timer
 
 _client = anthropic.AsyncAnthropic()
+logger = logging.getLogger(__name__)
 
 
 class BrewmasterAgent(BaseAgent):
@@ -78,10 +80,11 @@ class BrewmasterAgent(BaseAgent):
                 messages=[{"role": "user", "content": user_content}],
             )
         tool_calls.append(ToolCall(tool="messages.create", server="anthropic", duration_ms=elapsed[0], success=True))
+        logger.info("model reply (stop_reason=%s):\n%s", response.stop_reason, response.content[0].text)
 
         # ── Step 4: parse Claude response into Findings ───────────────────────
         try:
-            parsed = json.loads(strip_fences(response.content[0].text))
+            parsed = extract_json(response.content[0].text)
         except json.JSONDecodeError:
             completed_at = datetime.now(tz=timezone.utc)
             return AgentResult(

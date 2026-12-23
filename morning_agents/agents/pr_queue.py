@@ -16,7 +16,7 @@ from morning_agents.contracts.models import (
     Severity,
     ToolCall,
 )
-from morning_agents.skills.mcp_utils import call_tool, strip_fences
+from morning_agents.skills.mcp_utils import call_tool, extract_json, strip_fences
 from morning_agents.skills.time_context import relative_time
 from morning_agents.skills.timing import elapsed_ms, ms_timer
 
@@ -183,7 +183,7 @@ class PRQueueAgent(BaseAgent):
 
         # ── Step 5: parse Claude response into Findings ───────────────────────
         try:
-            parsed = json.loads(strip_fences(response.content[0].text))
+            parsed = extract_json(response.content[0].text)
         except json.JSONDecodeError:
             completed_at = datetime.now(tz=timezone.utc)
             return AgentResult(

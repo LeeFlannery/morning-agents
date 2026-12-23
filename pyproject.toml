@@ -27,6 +27,10 @@ packages = ["morning_agents"]
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 testpaths = ["evals"]
+markers = [
+    "golden: golden evals scored by the LLM judge (needs ANTHROPIC_API_KEY)",
+    "live: needs real MCP servers and API keys on a Mac",
+]
 
 [dependency-groups]
 dev = [
