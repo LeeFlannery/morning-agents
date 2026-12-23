@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://leeflannery.github.io/morning-agents/schemas/cross-reference.schema.json",
+  "title": "CrossReference",
+  "description": "A correlation between findings from different agents.",
+  "$defs": {
+    "Severity": {
+      "enum": [
+        "info",
+        "warning",
+        "action_needed"
+      ],
+      "title": "Severity",
+      "type": "string"
+    }
+  },
+  "properties": {
+    "id": {
+      "title": "Id",
+      "type": "string"
+    },
+    "severity": {
+      "$ref": "#/$defs/Severity"
+    },
+    "title": {
+      "title": "Title",
+      "type": "string"
+    },
+    "detail": {
+      "title": "Detail",
+      "type": "string"
+    },
+    "source_findings": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Source Findings",
+      "type": "array"
+    },
+    "source_agents": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Source Agents",
+      "type": "array"
+    },
+    "timestamp": {
+      "format": "date-time",
+      "title": "Timestamp",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "severity",
+    "title",
+    "detail",
+    "timestamp"
+  ],
+  "type": "object"
+}

@@ -1,0 +1,404 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://leeflannery.github.io/morning-agents/schemas/briefing-output.schema.json",
+  "title": "BriefingOutput",
+  "description": "Top-level output of one morning-agents run. Written to stdout and to runs/.",
+  "$defs": {
+    "AgentResult": {
+      "properties": {
+        "agent_name": {
+          "title": "Agent Name",
+          "type": "string"
+        },
+        "agent_display_name": {
+          "title": "Agent Display Name",
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/$defs/AgentStatus"
+        },
+        "started_at": {
+          "format": "date-time",
+          "title": "Started At",
+          "type": "string"
+        },
+        "completed_at": {
+          "format": "date-time",
+          "title": "Completed At",
+          "type": "string"
+        },
+        "duration_ms": {
+          "title": "Duration Ms",
+          "type": "integer"
+        },
+        "findings": {
+          "items": {
+            "$ref": "#/$defs/Finding"
+          },
+          "title": "Findings",
+          "type": "array"
+        },
+        "summary": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FindingSummary"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "tool_calls": {
+          "items": {
+            "$ref": "#/$defs/ToolCall"
+          },
+          "title": "Tool Calls",
+          "type": "array"
+        },
+        "error": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Error"
+        }
+      },
+      "required": [
+        "agent_name",
+        "agent_display_name",
+        "status",
+        "started_at",
+        "completed_at",
+        "duration_ms"
+      ],
+      "title": "AgentResult",
+      "type": "object"
+    },
+    "AgentStatus": {
+      "enum": [
+        "success",
+        "partial",
+        "error"
+      ],
+      "title": "AgentStatus",
+      "type": "string"
+    },
+    "BriefingConfig": {
+      "properties": {
+        "agents_enabled": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Agents Enabled",
+          "type": "array"
+        },
+        "quiet_mode": {
+          "default": false,
+          "title": "Quiet Mode",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "agents_enabled"
+      ],
+      "title": "BriefingConfig",
+      "type": "object"
+    },
+    "BriefingSummary": {
+      "properties": {
+        "agents_run": {
+          "title": "Agents Run",
+          "type": "integer"
+        },
+        "agents_succeeded": {
+          "title": "Agents Succeeded",
+          "type": "integer"
+        },
+        "agents_failed": {
+          "title": "Agents Failed",
+          "type": "integer"
+        },
+        "total_findings": {
+          "title": "Total Findings",
+          "type": "integer"
+        },
+        "by_severity": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "By Severity",
+          "type": "object"
+        },
+        "mcp_servers_used": {
+          "title": "Mcp Servers Used",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "agents_run",
+        "agents_succeeded",
+        "agents_failed",
+        "total_findings",
+        "by_severity",
+        "mcp_servers_used"
+      ],
+      "title": "BriefingSummary",
+      "type": "object"
+    },
+    "CrossReference": {
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "severity": {
+          "$ref": "#/$defs/Severity"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "detail": {
+          "title": "Detail",
+          "type": "string"
+        },
+        "source_findings": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Source Findings",
+          "type": "array"
+        },
+        "source_agents": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Source Agents",
+          "type": "array"
+        },
+        "timestamp": {
+          "format": "date-time",
+          "title": "Timestamp",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "severity",
+        "title",
+        "detail",
+        "timestamp"
+      ],
+      "title": "CrossReference",
+      "type": "object"
+    },
+    "ExecutionMeta": {
+      "properties": {
+        "stages": {
+          "items": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "title": "Stages",
+          "type": "array"
+        },
+        "dependency_graph": {
+          "additionalProperties": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "title": "Dependency Graph",
+          "type": "object"
+        },
+        "retries": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "Retries",
+          "type": "object"
+        }
+      },
+      "required": [
+        "stages",
+        "dependency_graph"
+      ],
+      "title": "ExecutionMeta",
+      "type": "object"
+    },
+    "Finding": {
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "source_agent": {
+          "title": "Source Agent",
+          "type": "string"
+        },
+        "category": {
+          "title": "Category",
+          "type": "string"
+        },
+        "severity": {
+          "$ref": "#/$defs/Severity"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "detail": {
+          "title": "Detail",
+          "type": "string"
+        },
+        "metadata": {
+          "additionalProperties": true,
+          "title": "Metadata",
+          "type": "object"
+        },
+        "timestamp": {
+          "format": "date-time",
+          "title": "Timestamp",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "source_agent",
+        "category",
+        "severity",
+        "title",
+        "detail",
+        "timestamp"
+      ],
+      "title": "Finding",
+      "type": "object"
+    },
+    "FindingSummary": {
+      "properties": {
+        "total": {
+          "title": "Total",
+          "type": "integer"
+        },
+        "by_severity": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "By Severity",
+          "type": "object"
+        }
+      },
+      "required": [
+        "total",
+        "by_severity"
+      ],
+      "title": "FindingSummary",
+      "type": "object"
+    },
+    "Severity": {
+      "enum": [
+        "info",
+        "warning",
+        "action_needed"
+      ],
+      "title": "Severity",
+      "type": "string"
+    },
+    "ToolCall": {
+      "properties": {
+        "tool": {
+          "title": "Tool",
+          "type": "string"
+        },
+        "server": {
+          "title": "Server",
+          "type": "string"
+        },
+        "duration_ms": {
+          "title": "Duration Ms",
+          "type": "integer"
+        },
+        "success": {
+          "title": "Success",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "tool",
+        "server",
+        "duration_ms",
+        "success"
+      ],
+      "title": "ToolCall",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "version": {
+      "title": "Version",
+      "type": "string"
+    },
+    "briefing_id": {
+      "title": "Briefing Id",
+      "type": "string"
+    },
+    "generated_at": {
+      "format": "date-time",
+      "title": "Generated At",
+      "type": "string"
+    },
+    "duration_ms": {
+      "title": "Duration Ms",
+      "type": "integer"
+    },
+    "agent_results": {
+      "items": {
+        "$ref": "#/$defs/AgentResult"
+      },
+      "title": "Agent Results",
+      "type": "array"
+    },
+    "cross_references": {
+      "items": {
+        "$ref": "#/$defs/CrossReference"
+      },
+      "title": "Cross References",
+      "type": "array"
+    },
+    "summary": {
+      "$ref": "#/$defs/BriefingSummary"
+    },
+    "execution": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ExecutionMeta"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "config": {
+      "$ref": "#/$defs/BriefingConfig"
+    }
+  },
+  "required": [
+    "version",
+    "briefing_id",
+    "generated_at",
+    "duration_ms",
+    "summary",
+    "config"
+  ],
+  "type": "object"
+}
