@@ -10,7 +10,7 @@ This page writes `morning-agents` for short. Which form you type depends on how 
 | Keys already in your shell | `uv run morning-agents` |
 | After `uv tool install .`, keys in your shell | `morning-agents` |
 
-`uv tool install .` puts a copy of `morning-agents` on your PATH. Refresh it after pulling changes with `uv tool install . --reinstall`. The keys are covered in [Keys and Secrets](secrets.md).
+`uv tool install .` puts a copy of `morning-agents` on your PATH. Refresh it after pulling changes with `uv tool install . --reinstall`. The keys are covered in [Keys and Secret Managers](secrets.md).
 
 ## `morning-agents`
 

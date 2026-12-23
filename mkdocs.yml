@@ -22,7 +22,7 @@ nav:
   - Home: index.md
   - Get started:
       - Quickstart: quickstart.md
-      - Keys and Secrets: secrets.md
+      - Keys and Secret Managers: secrets.md
       - CLI Reference: cli.md
   - How it works:
       - Architecture: architecture.md

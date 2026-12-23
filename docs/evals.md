@@ -68,7 +68,7 @@ This runs the five suites and prints each check with the judge's reasoning. It s
 | `tests` | the free tests | Runs on every pull request, including forks. |
 | `golden-evals` | the golden evals | Fails if `ANTHROPIC_API_KEY` is missing. Skipped on pull requests from forks, which get no secrets. |
 
-To make them a gate, add a branch protection rule for `main` that requires both checks. The secret setup is in [Keys and Secrets](secrets.md#in-github-actions).
+To make them a gate, add a branch protection rule for `main` that requires both checks. The secret setup is in [Keys and Secret Managers](secrets.md#in-github-actions).
 
 Live tests don't run in CI.
 

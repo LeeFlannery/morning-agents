@@ -1,4 +1,4 @@
-# Keys and Secrets
+# Keys and Secret Managers
 
 morning-agents reads three environment variables. It does not read `.env` or any other file by itself, so they have to be in the environment before it starts. Every method on this page does only that.
 
@@ -7,6 +7,15 @@ morning-agents reads three environment variables. It does not read `.env` or any
 | `ANTHROPIC_API_KEY` | Brewmaster, DevEnv, PR Queue, and the judge model that grades the [evals](evals.md) | Every run |
 | `GITHUB_TOKEN` | `github-mcp-server` | PR Queue |
 | `GITHUB_USERNAME` | PR Queue | Finding your pull requests and review requests |
+
+Ways to set them:
+
+- [A `.env` file](#a-env-file)
+- [macOS Keychain](#macos-keychain)
+- [1Password](#1password)
+- [Bitwarden Secrets Manager](#bitwarden-secrets-manager)
+- [Doppler](#doppler)
+- [HashiCorp Vault](#hashicorp-vault)
 
 Set `GITHUB_USERNAME`. Without it, PR Queue searches every open pull request on GitHub and reports no error.
 

@@ -103,7 +103,7 @@ Or keep them in 1Password, with an `op.env` file of `op://vault/item/field` refe
 op run --env-file=op.env -- uv run morning-agents
 ```
 
-Where to get the keys, other secret managers, and what a 401 means: [Keys and Secrets](https://leeflannery.github.io/morning-agents/secrets/).
+Where to get the keys, other secret managers, and what a 401 means: [Keys and Secret Managers](https://leeflannery.github.io/morning-agents/secrets/).
 
 Full setup, including the optional global install, is in the [Quickstart](https://leeflannery.github.io/morning-agents/quickstart/). The examples above that start with a bare `morning-agents` assume that install; without it, type `uv run --env-file .env morning-agents`.
 

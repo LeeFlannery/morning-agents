@@ -7,7 +7,7 @@
 - [uv](https://docs.astral.sh/uv/)
 - [Bun](https://bun.sh/)
 - [Homebrew](https://brew.sh/)
-- An Anthropic API key and a GitHub token. [Keys and Secrets](secrets.md#get-the-keys) says where to get them.
+- An Anthropic API key and a GitHub token. [Keys and Secret Managers](secrets.md#get-the-keys) says where to get them.
 
 ## 1. Clone and install
 
@@ -33,7 +33,7 @@ morning-agents needs `ANTHROPIC_API_KEY`, `GITHUB_TOKEN` and `GITHUB_USERNAME` i
 cp .env.example .env
 ```
 
-Open `.env` and fill in the three values. To keep them in 1Password or another secret manager instead of a file, see [Keys and Secrets](secrets.md).
+Open `.env` and fill in the three values. To keep them in macOS Keychain, 1Password, Bitwarden, Doppler or Vault instead of a file, see [Keys and Secret Managers](secrets.md).
 
 ## 3. Run it
 

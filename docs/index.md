@@ -5,7 +5,7 @@ A Python CLI that runs a morning briefing for a developer on a Mac. Four agents 
 Inspired by Julia Cameron's ["Morning Pages"](https://amzn.to/4d9HFNd) from *The Artist's Way*. Python is the brains. TypeScript/Bun is the hands.
 
 [Quickstart](quickstart.md){ .md-button .md-button--primary }
-[Keys and Secrets](secrets.md){ .md-button }
+[Keys and Secret Managers](secrets.md){ .md-button }
 [Source on GitHub](https://github.com/LeeFlannery/morning-agents){ .md-button }
 
 You need macOS, Python 3.13+, uv, Bun, Homebrew, an Anthropic API key and a GitHub token.
