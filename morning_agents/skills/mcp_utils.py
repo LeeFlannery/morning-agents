@@ -33,6 +33,17 @@ def extract_json(text: str) -> Any:
     return value
 
 
+def parse_failure_message(response: Any) -> str:
+    """Describe a model reply that extract_json could not parse."""
+    text = response.content[0].text if response.content else ""
+    if response.stop_reason == "max_tokens":
+        return (
+            "Claude's reply was cut off at the max_tokens limit before the JSON ended. "
+            f"Raise max_tokens for this agent. Reply began: {text[:120]}"
+        )
+    return f"Failed to parse Claude response as JSON (stop_reason={response.stop_reason}): {text[:200]}"
+
+
 def parse_tool_result(result: Any) -> dict:
     """Parse a JSON MCP tool result, stripping markdown fences if present."""
     return json.loads(strip_fences(result.content[0].text))

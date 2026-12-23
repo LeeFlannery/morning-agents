@@ -16,7 +16,7 @@ from morning_agents.contracts.models import (
     Severity,
     ToolCall,
 )
-from morning_agents.skills.mcp_utils import call_tool, extract_json, strip_fences
+from morning_agents.skills.mcp_utils import call_tool, extract_json, parse_failure_message, strip_fences
 from morning_agents.skills.time_context import relative_time
 from morning_agents.skills.timing import elapsed_ms, ms_timer
 
@@ -223,7 +223,7 @@ class PRQueueAgent(BaseAgent):
                 completed_at=completed_at,
                 duration_ms=elapsed_ms(started_at, completed_at),
                 tool_calls=tool_calls,
-                error=f"Failed to parse Claude response as JSON: {strip_fences(response.content[0].text)[:200]}",
+                error=parse_failure_message(response),
             )
 
         now = datetime.now(tz=timezone.utc)
