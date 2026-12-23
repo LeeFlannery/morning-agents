@@ -110,6 +110,12 @@ security add-generic-password -a "$USER" -s ANTHROPIC_API_KEY -w
 security add-generic-password -a "$USER" -s GITHUB_TOKEN -w
 ```
 
+To replace a key later, add `-U`, which updates the existing item instead of failing:
+
+```bash
+security add-generic-password -U -a "$USER" -s ANTHROPIC_API_KEY -w
+```
+
 Read them back when you run:
 
 ```bash
