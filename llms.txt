@@ -14,11 +14,13 @@ Key facts:
 
 - [Overview](https://raw.githubusercontent.com/LeeFlannery/morning-agents/main/docs/index.md): what a run does, the agents, and where output goes
 - [Quickstart](https://raw.githubusercontent.com/LeeFlannery/morning-agents/main/docs/quickstart.md): prerequisites, install, secrets, first run
+- [Keys and Secrets](https://raw.githubusercontent.com/LeeFlannery/morning-agents/main/docs/secrets.md): the three environment variables, where to get the keys, `.env`, 1Password and other secret managers, and what a 401 means
 - [Architecture](https://raw.githubusercontent.com/LeeFlannery/morning-agents/main/docs/architecture.md): orchestrator, DAG execution, server manager, persistence, data flow
 - [Agents](https://raw.githubusercontent.com/LeeFlannery/morning-agents/main/docs/agents.md): what each agent checks and which MCP tools it calls
 - [Contracts](https://raw.githubusercontent.com/LeeFlannery/morning-agents/main/docs/contracts.md): every field of `Finding`, `AgentResult`, `CrossReference` and `BriefingOutput`
 - [CLI Reference](https://raw.githubusercontent.com/LeeFlannery/morning-agents/main/docs/cli.md): commands, options, and the `runs/` directory
 - [Adding an Agent](https://raw.githubusercontent.com/LeeFlannery/morning-agents/main/docs/adding-agents.md): the five steps to write, register and evaluate a new agent
+- [Evals](https://raw.githubusercontent.com/LeeFlannery/morning-agents/main/docs/evals.md): free tests, golden evals with the LLM judge, the CI checks, and comparing runs
 
 ## JSON Schemas
 

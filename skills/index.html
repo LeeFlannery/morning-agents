@@ -231,6 +231,25 @@
   
   
     <li class="md-tabs__item">
+      <a href="../secrets/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Keys and Secrets
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
       <a href="../architecture/" class="md-tabs__link">
         
   
@@ -341,6 +360,25 @@
   
 
       
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../evals/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Evals
+
+      </a>
+    </li>
+  
+
+      
     </ul>
   </div>
 </nav>
@@ -428,6 +466,33 @@
     
   
     Quickstart
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../secrets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Keys and Secrets
   
 
     
@@ -615,6 +680,17 @@
     <span class="md-ellipsis">
       
         parse_tool_result(result) → dict | list | str
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#extract_jsontext-dict-list" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        extract_json(text) → dict | list
       
     </span>
   </a>
@@ -883,6 +959,33 @@
   
 
     
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../evals/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Evals
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
   </ul>
 </nav>
                   </div>
@@ -937,6 +1040,17 @@
     <span class="md-ellipsis">
       
         parse_tool_result(result) → dict | list | str
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#extract_jsontext-dict-list" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        extract_json(text) → dict | list
       
     </span>
   </a>
@@ -1170,12 +1284,16 @@
 <p>Helpers for working with MCP tool results.</p>
 <h3 id="call_toolsession-tool_name-args-calltoolresult"><code>call_tool(session, tool_name, args) → CallToolResult</code><a class="headerlink" href="#call_toolsession-tool_name-args-calltoolresult" title="Permanent link">&para;</a></h3>
 <p>Calls an MCP tool and returns the raw result.</p>
-<div class="highlight"><pre><span></span><code><span class="n">result</span> <span class="o">=</span> <span class="k">await</span> <span class="n">call_tool</span><span class="p">(</span><span class="n">session</span><span class="p">,</span> <span class="s2">"list_outdated_packages"</span><span class="p">,</span> <span class="p">{})</span>
+<div class="highlight"><pre><span></span><code><span class="n">result</span> <span class="o">=</span> <span class="k">await</span> <span class="n">call_tool</span><span class="p">(</span><span class="n">session</span><span class="p">,</span> <span class="s2">"list_outdated"</span><span class="p">,</span> <span class="p">{})</span>
 </code></pre></div>
 <h3 id="parse_tool_resultresult-dict-list-str"><code>parse_tool_result(result) → dict | list | str</code><a class="headerlink" href="#parse_tool_resultresult-dict-list-str" title="Permanent link">&para;</a></h3>
 <p>Extracts and parses the content from a <code>CallToolResult</code>. Handles JSON strings automatically.</p>
+<h3 id="extract_jsontext-dict-list"><code>extract_json(text) → dict | list</code><a class="headerlink" href="#extract_jsontext-dict-list" title="Permanent link">&para;</a></h3>
+<p>Parses the JSON value in a model reply. It ignores code fences and any text before or after the JSON, and raises <code>json.JSONDecodeError</code> if the JSON is missing or cut off. Use it on Claude responses.</p>
+<div class="highlight"><pre><span></span><code><span class="n">parsed</span> <span class="o">=</span> <span class="n">extract_json</span><span class="p">(</span><span class="n">response</span><span class="o">.</span><span class="n">content</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">text</span><span class="p">)</span>
+</code></pre></div>
 <h3 id="strip_fencestext-str"><code>strip_fences(text) → str</code><a class="headerlink" href="#strip_fencestext-str" title="Permanent link">&para;</a></h3>
-<p>Strips markdown code fences from a string (e.g. <code>```json ... ```</code>). Use before <code>json.loads()</code> on Claude responses.</p>
+<p>Strips markdown code fences from a string (e.g. <code>```json ... ```</code>). Used for MCP tool results. For Claude responses, use <code>extract_json</code>.</p>
 <hr />
 <h2 id="semverpy"><code>semver.py</code><a class="headerlink" href="#semverpy" title="Permanent link">&para;</a></h2>
 <p>Version classification.</p>

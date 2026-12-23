@@ -14,7 +14,7 @@
         <link rel="prev" href="..">
       
       
-        <link rel="next" href="../architecture/">
+        <link rel="next" href="../secrets/">
       
       
         
@@ -233,6 +233,25 @@
   
   
     <li class="md-tabs__item">
+      <a href="../secrets/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Keys and Secrets
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
       <a href="../architecture/" class="md-tabs__link">
         
   
@@ -335,6 +354,25 @@
     
   
   Adding an Agent
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../evals/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Evals
 
       </a>
     </li>
@@ -513,10 +551,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#3-install-the-cli-globally" class="md-nav__link">
+  <a href="#3-run-it" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3. Install the CLI globally
+        3. Run it
       
     </span>
   </a>
@@ -524,10 +562,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#4-run-it" class="md-nav__link">
+  <a href="#4-optional-install-the-cli-globally" class="md-nav__link">
     <span class="md-ellipsis">
       
-        4. Run it
+        4. Optional: install the CLI globally
       
     </span>
   </a>
@@ -560,6 +598,33 @@
   
 </nav>
       
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../secrets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Keys and Secrets
+  
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -726,6 +791,33 @@
   
 
     
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../evals/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Evals
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
   </ul>
 </nav>
                   </div>
@@ -786,10 +878,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#3-install-the-cli-globally" class="md-nav__link">
+  <a href="#3-run-it" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3. Install the CLI globally
+        3. Run it
       
     </span>
   </a>
@@ -797,10 +889,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#4-run-it" class="md-nav__link">
+  <a href="#4-optional-install-the-cli-globally" class="md-nav__link">
     <span class="md-ellipsis">
       
-        4. Run it
+        4. Optional: install the CLI globally
       
     </span>
   </a>
@@ -873,27 +965,33 @@ brew<span class="w"> </span>install<span class="w"> </span>github-mcp-server
 </code></pre></div>
 <hr />
 <h2 id="2-set-your-secrets">2. Set your secrets<a class="headerlink" href="#2-set-your-secrets" title="Permanent link">&para;</a></h2>
+<p>morning-agents needs <code>ANTHROPIC_API_KEY</code>, <code>GITHUB_TOKEN</code> and <code>GITHUB_USERNAME</code> in its environment. It does not read <code>.env</code> by itself.</p>
 <div class="highlight"><pre><span></span><code>cp<span class="w"> </span>.env.example<span class="w"> </span>.env
-<span class="c1"># fill in ANTHROPIC_API_KEY, GITHUB_TOKEN, GITHUB_USERNAME</span>
+<span class="c1"># edit .env and fill in the three values</span>
 </code></pre></div>
-<p>Or use 1Password with the included <code>op.env</code> file:</p>
-<div class="highlight"><pre><span></span><code>op<span class="w"> </span>run<span class="w"> </span>--env-file<span class="o">=</span>op.env<span class="w"> </span>--<span class="w"> </span>morning-agents
-</code></pre></div>
+<p><a href="../secrets/">Keys and Secrets</a> covers where to get each key, and how to use 1Password or another secret manager instead of a file.</p>
 <hr />
-<h2 id="3-install-the-cli-globally">3. Install the CLI globally<a class="headerlink" href="#3-install-the-cli-globally" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code>uv<span class="w"> </span>tool<span class="w"> </span>install<span class="w"> </span>.
-</code></pre></div>
-<p>This adds <code>morning-agents</code> to your PATH. You only need to do this once. To update after pulling changes:</p>
-<div class="highlight"><pre><span></span><code>uv<span class="w"> </span>tool<span class="w"> </span>install<span class="w"> </span>.<span class="w"> </span>--reinstall
-</code></pre></div>
-<hr />
-<h2 id="4-run-it">4. Run it<a class="headerlink" href="#4-run-it" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code>morning-agents
+<h2 id="3-run-it">3. Run it<a class="headerlink" href="#3-run-it" title="Permanent link">&para;</a></h2>
+<p>Run from the repo folder, so the MCP servers in <code>mcp-servers/</code> can be found:</p>
+<div class="highlight"><pre><span></span><code>uv<span class="w"> </span>run<span class="w"> </span>--env-file<span class="w"> </span>.env<span class="w"> </span>morning-agents
 </code></pre></div>
 <p>Progress renders to your terminal. JSON output goes to stdout. Pipe or redirect as needed:</p>
-<div class="highlight"><pre><span></span><code>morning-agents<span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span><span class="s1">'.summary'</span>
-morning-agents<span class="w"> </span>&gt;<span class="w"> </span>briefing.json
+<div class="highlight"><pre><span></span><code>uv<span class="w"> </span>run<span class="w"> </span>--env-file<span class="w"> </span>.env<span class="w"> </span>morning-agents<span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span><span class="s1">'.summary'</span>
+uv<span class="w"> </span>run<span class="w"> </span>--env-file<span class="w"> </span>.env<span class="w"> </span>morning-agents<span class="w"> </span>&gt;<span class="w"> </span>briefing.json
 </code></pre></div>
+<p>If two agents report <code>401 invalid x-api-key</code>, see <a href="../secrets/#when-a-key-is-rejected">When a key is rejected</a>.</p>
+<hr />
+<h2 id="4-optional-install-the-cli-globally">4. Optional: install the CLI globally<a class="headerlink" href="#4-optional-install-the-cli-globally" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code>uv<span class="w"> </span>tool<span class="w"> </span>install<span class="w"> </span>.
+</code></pre></div>
+<p>This adds <code>morning-agents</code> to your PATH. You still run it from the repo folder, with the keys already in your shell:</p>
+<div class="highlight"><pre><span></span><code><span class="nb">set</span><span class="w"> </span>-a<span class="p">;</span><span class="w"> </span><span class="nb">source</span><span class="w"> </span>.env<span class="p">;</span><span class="w"> </span><span class="nb">set</span><span class="w"> </span>+a
+morning-agents
+</code></pre></div>
+<p>To update after pulling changes:</p>
+<div class="highlight"><pre><span></span><code>uv<span class="w"> </span>tool<span class="w"> </span>install<span class="w"> </span>.<span class="w"> </span>--reinstall
+</code></pre></div>
+<p>The examples below use the short <code>morning-agents</code> form. Without the global install, put <code>uv run --env-file .env</code> in front.</p>
 <hr />
 <h2 id="common-options">Common options<a class="headerlink" href="#common-options" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code>morning-agents<span class="w"> </span>--quiet<span class="w">              </span><span class="c1"># titles only, no detail lines</span>

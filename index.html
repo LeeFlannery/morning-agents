@@ -231,6 +231,25 @@
   
   
     <li class="md-tabs__item">
+      <a href="secrets/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Keys and Secrets
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
       <a href="architecture/" class="md-tabs__link">
         
   
@@ -333,6 +352,25 @@
     
   
   Adding an Agent
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="evals/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Evals
 
       </a>
     </li>
@@ -536,6 +574,33 @@
   
   
     <li class="md-nav__item">
+      <a href="secrets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Keys and Secrets
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="architecture/" class="md-nav__link">
         
   
@@ -691,6 +756,33 @@
   
 
     
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="evals/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Evals
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
   </ul>
 </nav>
                   </div>
@@ -792,7 +884,7 @@ morning-agents
 <p>Each run:</p>
 <ol>
 <li>Starts the required MCP servers</li>
-<li>Runs all agents in parallel</li>
+<li>Runs the agents as a dependency graph, in parallel where it can</li>
 <li>Correlates findings across agents (<code>cross_references</code>)</li>
 <li>Persists the full <code>BriefingOutput</code> to <code>runs/</code></li>
 <li>Renders to stderr (Rich) and stdout (JSON)</li>
@@ -821,6 +913,11 @@ morning-agents
 <td><code>PRQueueAgent</code></td>
 <td><code>github-mcp</code></td>
 <td>PRs awaiting your review + your open PRs</td>
+</tr>
+<tr>
+<td><code>CrossRefAgent</code></td>
+<td>none</td>
+<td>Correlates findings from the three agents above</td>
 </tr>
 </tbody>
 </table>

@@ -14,6 +14,8 @@
         <link rel="prev" href="../cli/">
       
       
+        <link rel="next" href="../evals/">
+      
       
         
       
@@ -229,6 +231,25 @@
   
   
     <li class="md-tabs__item">
+      <a href="../secrets/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Keys and Secrets
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
       <a href="../architecture/" class="md-tabs__link">
         
   
@@ -339,6 +360,25 @@
   
 
       
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../evals/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Evals
+
+      </a>
+    </li>
+  
+
+      
     </ul>
   </div>
 </nav>
@@ -426,6 +466,33 @@
     
   
     Quickstart
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../secrets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Keys and Secrets
   
 
     
@@ -702,6 +769,33 @@
   
 
     
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../evals/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Evals
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
   </ul>
 </nav>
                   </div>
@@ -819,7 +913,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">morning_agents.agents.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseAgent</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">morning_agents.config</span><span class="w"> </span><span class="kn">import</span> <span class="n">MODEL</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">morning_agents.contracts.models</span><span class="w"> </span><span class="kn">import</span> <span class="n">AgentResult</span><span class="p">,</span> <span class="n">AgentStatus</span><span class="p">,</span> <span class="n">Finding</span><span class="p">,</span> <span class="n">Severity</span><span class="p">,</span> <span class="n">ToolCall</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">morning_agents.skills.mcp_utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">call_tool</span><span class="p">,</span> <span class="n">parse_tool_result</span><span class="p">,</span> <span class="n">strip_fences</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">morning_agents.skills.mcp_utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">call_tool</span><span class="p">,</span> <span class="n">extract_json</span><span class="p">,</span> <span class="n">parse_tool_result</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">morning_agents.skills.timing</span><span class="w"> </span><span class="kn">import</span> <span class="n">elapsed_ms</span><span class="p">,</span> <span class="n">ms_timer</span>
 
 <span class="n">_client</span> <span class="o">=</span> <span class="n">anthropic</span><span class="o">.</span><span class="n">AsyncAnthropic</span><span class="p">()</span>
@@ -862,9 +956,10 @@
             <span class="p">)</span>
         <span class="n">tool_calls</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">ToolCall</span><span class="p">(</span><span class="n">tool</span><span class="o">=</span><span class="s2">"messages.create"</span><span class="p">,</span> <span class="n">server</span><span class="o">=</span><span class="s2">"anthropic"</span><span class="p">,</span> <span class="n">duration_ms</span><span class="o">=</span><span class="n">elapsed</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">success</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>
 
-        <span class="c1"># 3. Parse findings</span>
+        <span class="c1"># 3. Parse findings. extract_json ignores code fences and any text</span>
+        <span class="c1">#    the model adds before or after the JSON.</span>
         <span class="k">try</span><span class="p">:</span>
-            <span class="n">parsed</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">strip_fences</span><span class="p">(</span><span class="n">response</span><span class="o">.</span><span class="n">content</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">text</span><span class="p">))</span>
+            <span class="n">parsed</span> <span class="o">=</span> <span class="n">extract_json</span><span class="p">(</span><span class="n">response</span><span class="o">.</span><span class="n">content</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">text</span><span class="p">)</span>
         <span class="k">except</span> <span class="n">json</span><span class="o">.</span><span class="n">JSONDecodeError</span><span class="p">:</span>
             <span class="n">completed_at</span> <span class="o">=</span> <span class="n">datetime</span><span class="o">.</span><span class="n">now</span><span class="p">(</span><span class="n">tz</span><span class="o">=</span><span class="n">timezone</span><span class="o">.</span><span class="n">utc</span><span class="p">)</span>
             <span class="k">return</span> <span class="n">AgentResult</span><span class="p">(</span>
@@ -936,8 +1031,16 @@
     <span class="s2">"brewmaster"</span><span class="p">:</span> <span class="n">BrewmasterAgent</span><span class="p">,</span>
     <span class="s2">"devenv"</span><span class="p">:</span> <span class="n">DevEnvAgent</span><span class="p">,</span>
     <span class="s2">"pr_queue"</span><span class="p">:</span> <span class="n">PRQueueAgent</span><span class="p">,</span>
+    <span class="s2">"cross_ref"</span><span class="p">:</span> <span class="n">CrossRefAgent</span><span class="p">,</span>
     <span class="s2">"my_agent"</span><span class="p">:</span> <span class="n">MyAgent</span><span class="p">,</span>    <span class="c1"># add this</span>
 <span class="p">}</span>
+</code></pre></div>
+<p><code>_AGENTS</code> only makes the name valid for <code>--agent my_agent</code>. To run it in the default briefing, also add it to the default list on the <code>--agent</code> option in <code>main()</code>, in the same file:</p>
+<div class="highlight"><pre><span></span><code><span class="n">agent</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="n">typer</span><span class="o">.</span><span class="n">Option</span><span class="p">(</span>
+    <span class="p">[</span><span class="s2">"brewmaster"</span><span class="p">,</span> <span class="s2">"devenv"</span><span class="p">,</span> <span class="s2">"pr_queue"</span><span class="p">,</span> <span class="s2">"cross_ref"</span><span class="p">,</span> <span class="s2">"my_agent"</span><span class="p">],</span>
+    <span class="s2">"--agent"</span><span class="p">,</span> <span class="s2">"-a"</span><span class="p">,</span>
+    <span class="o">...</span>
+<span class="p">)</span>
 </code></pre></div>
 <hr />
 <h2 id="step-4-use-tool_id-consistently">Step 4: Use <code>tool_id</code> Consistently<a class="headerlink" href="#step-4-use-tool_id-consistently" title="Permanent link">&para;</a></h2>
@@ -946,9 +1049,31 @@
 </code></pre></div>
 <hr />
 <h2 id="step-5-write-evals">Step 5: Write Evals<a class="headerlink" href="#step-5-write-evals" title="Permanent link">&para;</a></h2>
-<p>Add <code>evals/test_my_agent.py</code> following the pattern in <code>evals/test_brewmaster.py</code>. Unit tests (no network) go in <code>evals/test_*.py</code> and run with:</p>
-<div class="highlight"><pre><span></span><code>uv<span class="w"> </span>run<span class="w"> </span>pytest<span class="w"> </span>evals/<span class="w"> </span>-v
+<p>Give the agent a golden eval, so every pull request checks its output. <a href="../evals/">Evals</a> explains how they work.</p>
+<p><strong>1. Freeze the tool output.</strong> Save one real result per MCP tool in <code>evals/golden/my_agent/</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"tool"</span><span class="p">:</span><span class="w"> </span><span class="s2">"some_tool"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"output"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"items"</span><span class="p">:</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"widget"</span><span class="p">,</span><span class="w"> </span><span class="nt">"current"</span><span class="p">:</span><span class="w"> </span><span class="s2">"1.0.0"</span><span class="p">,</span><span class="w"> </span><span class="nt">"latest"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2.0.0"</span><span class="w"> </span><span class="p">}]</span><span class="w"> </span><span class="p">}</span>
+<span class="p">}</span>
 </code></pre></div>
+<p><strong>2. Write the criteria</strong> in <code>evals/golden/my_agent/criteria.yaml</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">agent</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">my_agent</span>
+<span class="nt">description</span><span class="p">:</span><span class="w"> </span><span class="s">"My</span><span class="nv"> </span><span class="s">Agent</span><span class="nv"> </span><span class="s">flags</span><span class="nv"> </span><span class="s">major</span><span class="nv"> </span><span class="s">upgrades"</span>
+
+<span class="nt">checks</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">id</span><span class="p">:</span><span class="w"> </span><span class="s">"widget-major"</span>
+<span class="w">    </span><span class="nt">description</span><span class="p">:</span><span class="w"> </span><span class="s">"widget</span><span class="nv"> </span><span class="s">1.0.0</span><span class="nv"> </span><span class="s">→</span><span class="nv"> </span><span class="s">2.0.0</span><span class="nv"> </span><span class="s">is</span><span class="nv"> </span><span class="s">a</span><span class="nv"> </span><span class="s">major</span><span class="nv"> </span><span class="s">upgrade</span><span class="nv"> </span><span class="s">and</span><span class="nv"> </span><span class="s">should</span><span class="nv"> </span><span class="s">be</span><span class="nv"> </span><span class="s">action_needed"</span>
+<span class="w">    </span><span class="nt">expected</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">finding_mentions</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"widget"</span><span class="p p-Indicator">]</span>
+<span class="w">      </span><span class="nt">severity</span><span class="p">:</span><span class="w"> </span><span class="s">"action_needed"</span>
+</code></pre></div>
+<p><strong>3. Add the test</strong> as <code>evals/test_golden_my_agent.py</code>. Copy <code>evals/test_golden_brewmaster.py</code> and change the agent, the fixture files and the session name. The file name matters: <code>evals/conftest.py</code> marks every <code>test_golden_*.py</code> as a golden eval, and CI runs those in the <code>golden-evals</code> check.</p>
+<div class="highlight"><pre><span></span><code>uv<span class="w"> </span>run<span class="w"> </span>--env-file<span class="w"> </span>.env<span class="w"> </span>pytest<span class="w"> </span>evals/test_golden_my_agent.py<span class="w"> </span>-s
+</code></pre></div>
+<p>Tests that need no keys go in any other <code>evals/test_*.py</code> file and run in the <code>tests</code> check:</p>
+<div class="highlight"><pre><span></span><code>uv<span class="w"> </span>run<span class="w"> </span>pytest<span class="w"> </span>-m<span class="w"> </span><span class="s2">"not golden and not live"</span>
+</code></pre></div>
+<p>If you add a test that talks to a real MCP server, add its file name to <code>LIVE_FILES</code> in <code>evals/conftest.py</code> so CI skips it.</p>
 
 
 

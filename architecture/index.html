@@ -11,7 +11,7 @@
       
       
       
-        <link rel="prev" href="../quickstart/">
+        <link rel="prev" href="../secrets/">
       
       
         <link rel="next" href="../agents/">
@@ -229,6 +229,25 @@
   
   
   
+  
+    <li class="md-tabs__item">
+      <a href="../secrets/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Keys and Secrets
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
     
   
   
@@ -341,6 +360,25 @@
   
 
       
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../evals/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Evals
+
+      </a>
+    </li>
+  
+
+      
     </ul>
   </div>
 </nav>
@@ -428,6 +466,33 @@
     
   
     Quickstart
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../secrets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Keys and Secrets
   
 
     
@@ -787,6 +852,33 @@
   
 
     
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../evals/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Evals
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
   </ul>
 </nav>
                   </div>
@@ -1060,7 +1152,7 @@
 <div class="highlight"><pre><span></span><code>MCP tool call → raw result
   → parse_tool_result() → dict
   → Claude (messages.create) → JSON string
-  → strip_fences() + json.loads() → parsed dict
+  → extract_json() → parsed dict
   → Finding objects
   → AgentResult
   → DAG executor collects all AgentResults
