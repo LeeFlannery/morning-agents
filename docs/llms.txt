@@ -1,0 +1,33 @@
+# morning-agents
+
+> A Python CLI that runs a morning briefing for developers. Agents run in parallel, each backed by an MCP server, and report typed findings about Homebrew packages, dev tool versions and GitHub pull requests. Every run produces one JSON document, `BriefingOutput`, on stdout and in `runs/`.
+
+Key facts:
+
+- The orchestrator and all agents are Python 3.13. The Homebrew and dev environment MCP servers are TypeScript on Bun. The GitHub MCP server is GitHub's own Go binary.
+- Agents run as a dependency graph. Brewmaster, DevEnv and PRQueue run together, then CrossRef correlates their findings.
+- Output contracts are Pydantic models in `morning_agents/contracts/models.py`. The JSON Schemas below are generated from them and tested against them.
+- Rich progress output goes to stderr. JSON goes to stdout, so `morning-agents | jq '.summary'` works.
+- The links under Docs are the Markdown sources of the pages on the [docs site](https://leeflannery.github.io/morning-agents/).
+
+## Docs
+
+- [Overview](https://raw.githubusercontent.com/LeeFlannery/morning-agents/main/docs/index.md): what a run does, the agents, and where output goes
+- [Quickstart](https://raw.githubusercontent.com/LeeFlannery/morning-agents/main/docs/quickstart.md): prerequisites, install, secrets, first run
+- [Architecture](https://raw.githubusercontent.com/LeeFlannery/morning-agents/main/docs/architecture.md): orchestrator, DAG execution, server manager, persistence, data flow
+- [Agents](https://raw.githubusercontent.com/LeeFlannery/morning-agents/main/docs/agents.md): what each agent checks and which MCP tools it calls
+- [Contracts](https://raw.githubusercontent.com/LeeFlannery/morning-agents/main/docs/contracts.md): every field of `Finding`, `AgentResult`, `CrossReference` and `BriefingOutput`
+- [CLI Reference](https://raw.githubusercontent.com/LeeFlannery/morning-agents/main/docs/cli.md): commands, options, and the `runs/` directory
+- [Adding an Agent](https://raw.githubusercontent.com/LeeFlannery/morning-agents/main/docs/adding-agents.md): the five steps to write, register and evaluate a new agent
+
+## JSON Schemas
+
+- [BriefingOutput](https://leeflannery.github.io/morning-agents/schemas/briefing-output.schema.json): the top-level output of one run, with all nested types
+- [AgentResult](https://leeflannery.github.io/morning-agents/schemas/agent-result.schema.json): one agent's status, timing, findings and tool calls
+- [Finding](https://leeflannery.github.io/morning-agents/schemas/finding.schema.json): a single finding
+- [CrossReference](https://leeflannery.github.io/morning-agents/schemas/cross-reference.schema.json): a correlation between findings from different agents
+
+## Optional
+
+- [Skills](https://raw.githubusercontent.com/LeeFlannery/morning-agents/main/docs/skills.md): shared helpers for MCP calls, semver, severity, timing and cross-reference rules
+- [Source code](https://github.com/LeeFlannery/morning-agents): the repository, including the eval suite in `evals/`

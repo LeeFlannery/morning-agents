@@ -131,3 +131,26 @@ class BriefingSummary(BaseModel):
     by_severity: dict[str, int]
     mcp_servers_used: int
 ```
+
+---
+
+## JSON Schemas
+
+The output contracts are published as JSON Schema (draft 2020-12), so other tools and coding agents can validate a briefing without reading the Python.
+
+| Schema | Describes |
+|---|---|
+| [`briefing-output.schema.json`](schemas/briefing-output.schema.json) | `BriefingOutput`, with all nested types |
+| [`agent-result.schema.json`](schemas/agent-result.schema.json) | `AgentResult` |
+| [`finding.schema.json`](schemas/finding.schema.json) | `Finding` |
+| [`cross-reference.schema.json`](schemas/cross-reference.schema.json) | `CrossReference` |
+
+The files are generated from the Pydantic models. After changing `models.py`, regenerate them:
+
+```bash
+uv run python -m morning_agents.contracts.export_schemas
+```
+
+`evals/test_schemas.py` fails if the published files drift from the models.
+
+The docs site also serves an [`llms.txt`](llms.txt) index for coding agents.
