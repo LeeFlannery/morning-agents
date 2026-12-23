@@ -55,9 +55,14 @@ def parse_search_result(result) -> list[dict]:
         raise GitHubSearchError(f"unreadable response: {text[:200]}") from None
     if isinstance(data, list):
         return data
-    # GitHub search returns {"total_count": N, "items": [...]}
-    if isinstance(data, dict) and isinstance(data.get("items"), list):
-        return data["items"]
+    # GitHub search returns {"total_count": N, "items": [...]}. With no
+    # matches, github-mcp-server leaves "items" out entirely:
+    # {"total_count": 0, "incomplete_results": false, "search_type": "lexical"}
+    if isinstance(data, dict):
+        if isinstance(data.get("items"), list):
+            return data["items"]
+        if data.get("total_count") == 0 and "items" not in data:
+            return []
     raise GitHubSearchError(f"unexpected response: {text[:200]}")
 
 

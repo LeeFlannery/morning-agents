@@ -45,6 +45,8 @@ class BrewmasterAgent(BaseAgent):
             "For each outdated package: classify the version jump (patch/minor/major), "
             "assess risk, and recommend action. Flag any brew doctor warnings. "
             "Be concise and specific. "
+            'When a package already has a "jump" field, it was computed from the versions: '
+            "use that value and keep your detail consistent with it. "
             "Always respond with valid JSON matching this shape:\n"
             '{"findings": [{"package": str, "current": str, "latest": str, '
             '"jump": "patch"|"minor"|"major"|"unknown", "detail": str}], '
@@ -88,7 +90,13 @@ class BrewmasterAgent(BaseAgent):
         # ── Step 3: Claude reasoning, one call per batch of packages ──────────
         all_packages = outdated.get("formulae", []) + outdated.get("casks", [])
         tool_warnings = [w for w in doctor.get("warnings", []) if isinstance(w, str)]
-        batches = [all_packages[i:i + BATCH_SIZE] for i in range(0, len(all_packages), BATCH_SIZE)] or [[]]
+
+        def _for_claude(pkg: dict) -> dict:
+            jump = classify(str(pkg.get("current", "")), str(pkg.get("latest", "")))
+            return pkg if jump == "unknown" else {**pkg, "jump": jump}
+
+        for_claude = [_for_claude(p) for p in all_packages]
+        batches = [for_claude[i:i + BATCH_SIZE] for i in range(0, len(for_claude), BATCH_SIZE)] or [[]]
 
         def _prompt(index: int, batch: list[dict]) -> str:
             content = f"Outdated packages ({len(batch)} in this batch):\n" + json.dumps(batch, indent=2)

@@ -44,6 +44,8 @@ class DevEnvAgent(BaseAgent):
             "For each tool: classify the version jump (patch/minor/major/current/unknown), "
             "assess impact, and recommend action if an update is needed. "
             "Be concise and specific. "
+            'When a tool already has a "jump" field, it was computed from the versions: '
+            "use that value and keep your detail consistent with it. "
             "Always respond with valid JSON matching this shape:\n"
             '{"findings": [{"tool": str, "tool_id": str, "installed": str, "latest": str, '
             '"jump": "patch"|"minor"|"major"|"current"|"unknown"|"not_installed", '
@@ -73,11 +75,18 @@ class DevEnvAgent(BaseAgent):
         python = parse_tool_result(python_result)
 
         # ── Step 2: Claude reasoning ──────────────────────────────────────────
+        def _for_claude(tool_id: str, data: dict, latest_key: str = "latest") -> dict:
+            entry = {**data, "tool_id": tool_id}
+            jump = classify(str(data.get("installed", "")), str(data.get(latest_key, "")))
+            if jump != "unknown":
+                entry["jump"] = jump
+            return entry
+
         user_content = "Dev tool versions:\n" + json.dumps({
-            "xcode": {**xcode, "tool_id": "xcode"},
-            "vscode": {**vscode, "tool_id": "vscode"},
-            "node": {**node, "tool_id": "node"},
-            "python": {**python, "tool_id": "python"},
+            "xcode": _for_claude("xcode", xcode),
+            "vscode": _for_claude("vscode", vscode),
+            "node": _for_claude("node", node, "latest_lts"),
+            "python": _for_claude("python", python),
         }, indent=2)
 
         with ms_timer() as elapsed:

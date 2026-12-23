@@ -22,7 +22,14 @@ from morning_agents.skills.semver import classify
         ("2.0.0", "1.9.9", "current"),
         ("1.0.0", "unknown", "unknown"),
         ("1.0.0", "?", "unknown"),
-        ("2.44.0_1", "2.45.0", "unknown"),
+        # Homebrew revision suffixes: a rebuild of the same version is a patch.
+        ("2.44.0_1", "2.45.0", "minor"),
+        ("26.14.0_2", "26.15.1_2", "minor"),
+        ("4.1.1_1", "4.1.1_2", "patch"),
+        ("1.5.3", "1.5.3_1", "patch"),
+        ("9.1", "9.1_1", "patch"),
+        ("4.1.1_2", "4.1.1_2", "current"),
+        ("1.0.0", "not_a_version_1", "unknown"),
     ],
 )
 def test_classify(current: str, latest: str, expected: str) -> None:

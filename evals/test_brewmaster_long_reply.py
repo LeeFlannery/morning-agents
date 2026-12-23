@@ -126,3 +126,9 @@ async def test_coverage_check_names_the_missing_packages(brewmaster, monkeypatch
     assert missing_packages(fixtures["list_outdated"], result) == []
     result.findings = [f for f in result.findings if f.metadata.get("package") != "pkg3"]
     assert missing_packages(fixtures["list_outdated"], result) == ["pkg3"]
+
+
+async def test_the_model_is_given_the_computed_jump(brewmaster, monkeypatch) -> None:
+    client = EchoClient()
+    await _run(brewmaster, monkeypatch, client, _fixtures(2))
+    assert '"jump": "patch"' in client.requests[0]["messages"][0]["content"]

@@ -65,3 +65,19 @@ async def test_empty_search_is_still_an_all_clear(pr_queue) -> None:
 
 def test_parse_accepts_a_bare_list(pr_queue) -> None:
     assert pr_queue.parse_search_result(_result('[{"number": 1}]')) == [{"number": 1}]
+
+
+# The exact reply github-mcp-server gives when a search matches nothing.
+NO_MATCH = '{"total_count":0,"incomplete_results":false,"search_type":"lexical"}'
+
+
+async def test_real_no_match_response_is_an_all_clear(pr_queue) -> None:
+    agent_result = await pr_queue.PRQueueAgent().run({"github-mcp": FakeSession(_result(NO_MATCH))})
+    assert agent_result.status.value == "success"
+    assert [f.category for f in agent_result.findings] == ["all_clear"]
+
+
+def test_missing_items_with_a_nonzero_count_is_an_error(pr_queue) -> None:
+    broken = '{"total_count":3,"incomplete_results":false,"search_type":"lexical"}'
+    with pytest.raises(pr_queue.GitHubSearchError):
+        pr_queue.parse_search_result(_result(broken))
