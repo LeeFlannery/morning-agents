@@ -140,5 +140,5 @@ An agent that succeeded before and now fails is a critical flag, and `diff` exit
 
 ## License
 
-Morning Agents is licensed under the Apache License 2.0.
+Copyright 2026 Lee Flannery. Morning Agents is licensed under the [Apache License 2.0](LICENSE).
 Branding, site content, and related media assets are not included unless explicitly stated.
