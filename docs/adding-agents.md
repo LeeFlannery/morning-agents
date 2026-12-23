@@ -20,7 +20,7 @@ from mcp import ClientSession
 from morning_agents.agents.base import BaseAgent
 from morning_agents.config import MODEL
 from morning_agents.contracts.models import AgentResult, AgentStatus, Finding, Severity, ToolCall
-from morning_agents.skills.mcp_utils import call_tool, parse_tool_result, strip_fences
+from morning_agents.skills.mcp_utils import call_tool, extract_json, parse_tool_result
 from morning_agents.skills.timing import elapsed_ms, ms_timer
 
 _client = anthropic.AsyncAnthropic()
@@ -63,9 +63,10 @@ class MyAgent(BaseAgent):
             )
         tool_calls.append(ToolCall(tool="messages.create", server="anthropic", duration_ms=elapsed[0], success=True))
 
-        # 3. Parse findings
+        # 3. Parse findings. extract_json ignores code fences and any text
+        #    the model adds before or after the JSON.
         try:
-            parsed = json.loads(strip_fences(response.content[0].text))
+            parsed = extract_json(response.content[0].text)
         except json.JSONDecodeError:
             completed_at = datetime.now(tz=timezone.utc)
             return AgentResult(
@@ -147,8 +148,19 @@ _AGENTS = {
     "brewmaster": BrewmasterAgent,
     "devenv": DevEnvAgent,
     "pr_queue": PRQueueAgent,
+    "cross_ref": CrossRefAgent,
     "my_agent": MyAgent,    # add this
 }
+```
+
+`_AGENTS` only makes the name valid for `--agent my_agent`. To run it in the default briefing, also add it to the default list on the `--agent` option in `main()`, in the same file:
+
+```python
+agent: list[str] = typer.Option(
+    ["brewmaster", "devenv", "pr_queue", "cross_ref", "my_agent"],
+    "--agent", "-a",
+    ...
+)
 ```
 
 ---
@@ -165,8 +177,41 @@ metadata={"tool_id": "my_tool_id", ...}
 
 ## Step 5: Write Evals
 
-Add `evals/test_my_agent.py` following the pattern in `evals/test_brewmaster.py`. Unit tests (no network) go in `evals/test_*.py` and run with:
+Give the agent a golden eval, so every pull request checks its output. [Evals](evals.md) explains how they work.
+
+**1. Freeze the tool output.** Save one real result per MCP tool in `evals/golden/my_agent/`:
+
+```json
+{
+  "tool": "some_tool",
+  "output": { "items": [{ "name": "widget", "current": "1.0.0", "latest": "2.0.0" }] }
+}
+```
+
+**2. Write the criteria** in `evals/golden/my_agent/criteria.yaml`:
+
+```yaml
+agent: my_agent
+description: "My Agent flags major upgrades"
+
+checks:
+  - id: "widget-major"
+    description: "widget 1.0.0 → 2.0.0 is a major upgrade and should be action_needed"
+    expected:
+      finding_mentions: ["widget"]
+      severity: "action_needed"
+```
+
+**3. Add the test** as `evals/test_golden_my_agent.py`. Copy `evals/test_golden_brewmaster.py` and change the agent, the fixture files and the session name. The file name matters: `evals/conftest.py` marks every `test_golden_*.py` as a golden eval, and CI runs those in the `golden-evals` check.
 
 ```bash
-uv run pytest evals/ -v
+uv run --env-file .env pytest evals/test_golden_my_agent.py -s
 ```
+
+Tests that need no keys go in any other `evals/test_*.py` file and run in the `tests` check:
+
+```bash
+uv run pytest -m "not golden and not live"
+```
+
+If you add a test that talks to a real MCP server, add its file name to `LIVE_FILES` in `evals/conftest.py` so CI skips it.

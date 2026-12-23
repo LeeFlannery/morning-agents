@@ -16,7 +16,7 @@ See the [Quickstart guide](quickstart.md) for full setup instructions.
 Each run:
 
 1. Starts the required MCP servers
-2. Runs all agents in parallel
+2. Runs the agents as a dependency graph, in parallel where it can
 3. Correlates findings across agents (`cross_references`)
 4. Persists the full `BriefingOutput` to `runs/`
 5. Renders to stderr (Rich) and stdout (JSON)
@@ -28,6 +28,7 @@ Each run:
 | `BrewmasterAgent` | `homebrew-mcp` | Outdated Homebrew packages + `brew doctor` warnings |
 | `DevEnvAgent` | `devenv-mcp` | Xcode, VSCode, Node, Python version freshness |
 | `PRQueueAgent` | `github-mcp` | PRs awaiting your review + your open PRs |
+| `CrossRefAgent` | none | Correlates findings from the three agents above |
 
 ## Output
 
