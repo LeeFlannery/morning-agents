@@ -885,7 +885,8 @@
 <li><code>list_outdated</code>: returns packages with current/latest versions</li>
 <li><code>get_doctor_status</code>: returns warning strings</li>
 </ul>
-<p>Passes results to Claude for severity assessment. Classifies version jumps (patch/minor/major) via <code>semver.classify()</code>.</p>
+<p>Sends the packages to Claude in batches of 20 for a short assessment of each, so a long list never overruns the reply limit. Each finding is built from Homebrew's own name and versions, and the jump (patch/minor/major) comes from <code>semver.classify()</code>. Claude supplies the <code>detail</code> text, and the jump only when the versions aren't semver. A package Claude skips is still reported.</p>
+<p>If <code>list_outdated</code> returns an error, the agent reports an error instead of an all-clear.</p>
 <p><strong>Finding metadata keys:</strong></p>
 <table>
 <thead>
@@ -933,7 +934,7 @@
 <li><code>check_node_version</code></li>
 <li><code>check_python_version</code></li>
 </ul>
-<p>Feeds results to Claude with <code>tool_id</code> hints per tool. Uses <code>semver.classify()</code> as authoritative override over Claude's jump classification.</p>
+<p>Feeds results to Claude with <code>tool_id</code> hints per tool. The installed and latest versions in each finding come from the tools, not from Claude's reply, and <code>semver.classify()</code> decides the jump. When a tool can't report a latest version, the finding says <code>unknown</code> and has the category <code>version_unknown</code>.</p>
 <p><strong>Finding metadata keys:</strong></p>
 <table>
 <thead>
@@ -979,6 +980,7 @@
 <li>query <code>is:pr is:open review-requested:&lt;user&gt;</code> (PRs awaiting your review)</li>
 <li>query <code>is:pr is:open author:&lt;user&gt;</code> (your authored open PRs)</li>
 </ul>
+<p>If a search fails, for example because GitHub rejects the token, the agent reports an error with GitHub's message. Only a search that succeeds with no results is an all-clear.</p>
 <p>Enriches PR timestamps with relative time strings (<code>"3 days ago"</code>) via <code>time_context.relative_time()</code>. Passes enriched data to Claude for priority assessment.</p>
 <p><strong>Finding metadata keys:</strong></p>
 <table>
