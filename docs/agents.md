@@ -1,102 +1,110 @@
 # Agents
 
+Brewmaster, DevEnv and PR Queue each call MCP tools, hand the results to Claude, and turn the reply into `Finding` objects. Cross-Reference runs after them on their results.
+
 ## BrewmasterAgent
 
-**File:** `morning_agents/agents/brewmaster.py`
-**MCP Server:** `homebrew-mcp` (local Bun TypeScript server)
-**Display name:** `🍺 Brewmaster`
+- **File:** `morning_agents/agents/brewmaster.py`
+- **MCP server:** `homebrew-mcp`, a local TypeScript server on Bun
+- **Model:** `claude-haiku-4-5-20251001`
+- **Display name:** `🍺 Brewmaster`
 
-Checks Homebrew package health. Calls two MCP tools concurrently:
+Checks Homebrew. Calls two MCP tools at the same time:
 
-- `list_outdated`: returns packages with current/latest versions
-- `get_doctor_status`: returns warning strings
+- `list_outdated`: outdated packages with installed and latest versions
+- `get_doctor_status`: `brew doctor` warnings
 
-Sends the packages to Claude in batches of 20 for a short assessment of each, so a long list never overruns the reply limit. Each finding is built from Homebrew's own name and versions, and the jump (patch/minor/major) comes from `semver.classify()`. Claude supplies the `detail` text, and the jump only when the versions aren't semver. A package Claude skips is still reported.
+The packages go to Claude in batches of 20 for a short assessment of each, so a long list can't overrun the reply limit. Each finding is built from Homebrew's own name and versions, and `semver.classify()` decides the jump. Claude supplies the `detail` text, and the jump only when the versions aren't semver. A package Claude skips is still reported.
 
-If `list_outdated` returns an error, the agent reports an error instead of an all-clear.
+If `list_outdated` returns an error, the agent reports an error, not an all-clear.
 
-**Finding metadata keys:**
+Finding metadata:
 
 | Key | Description |
 |---|---|
-| `tool_id` | Package name (lowercase) or `"brew_doctor"` |
+| `tool_id` | Package name in lowercase, `"brew_doctor"`, or `"homebrew"` on the all-clear finding |
 | `package` | Package name |
 | `current_version` | Installed version |
 | `latest_version` | Latest available |
-| `version_jump` | `patch` / `minor` / `major` / `unknown` |
+| `version_jump` | `patch`, `minor`, `major`, `current` or `unknown` |
 | `source` | `"homebrew"` or `"brew_doctor"` |
-
----
 
 ## DevEnvAgent
 
-**File:** `morning_agents/agents/devenv.py`
-**MCP Server:** `devenv-mcp` (local Bun TypeScript server)
-**Display name:** `🛠️  DevEnv`
+- **File:** `morning_agents/agents/devenv.py`
+- **MCP server:** `devenv-mcp`, a local TypeScript server on Bun
+- **Model:** `claude-haiku-4-5-20251001`
+- **Display name:** `🛠️  DevEnv`
 
-Checks dev tool version freshness. Calls four MCP tools concurrently:
+Checks whether your dev tools are current. Calls four MCP tools at the same time:
 
 - `check_xcode_version`
 - `check_vscode_version`
 - `check_node_version`
 - `check_python_version`
 
-Feeds results to Claude with `tool_id` hints per tool. The installed and latest versions in each finding come from the tools, not from Claude's reply, and `semver.classify()` decides the jump. When a tool can't report a latest version, the finding says `unknown` and has the category `version_unknown`.
+Claude writes the findings. Where a tool reported its versions, the finding uses those, not the ones in Claude's reply, and `semver.classify()` decides the jump. When a tool can't report a latest version, the finding says `unknown` and has the category `version_unknown`.
 
-**Finding metadata keys:**
+Things to know about the server:
+
+- It looks for tools on a fixed PATH: `/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin`. Node or Python installed through nvm, pyenv, asdf or mise is reported as not installed, or as the system copy. `homebrew-mcp` uses the same PATH.
+- It looks up latest versions online, from xcodereleases.com, the GitHub API, nodejs.org and endoflife.date, with an 8 second timeout each.
+- For Node, "latest" is the latest LTS.
+
+Finding metadata:
 
 | Key | Description |
 |---|---|
-| `tool_id` | `xcode` / `vscode` / `node` / `python` |
-| `tool` | Human display name |
+| `tool_id` | `xcode`, `vscode`, `node` or `python` |
+| `tool` | Display name |
 | `installed_version` | Installed version |
 | `latest_version` | Latest available |
-| `version_jump` | `patch` / `minor` / `major` / `current` / `unknown` / `not_installed` |
+| `version_jump` | `patch`, `minor`, `major`, `current`, `unknown` or `not_installed` |
 | `source` | `"devenv"` |
-
----
 
 ## PRQueueAgent
 
-**File:** `morning_agents/agents/pr_queue.py`
-**MCP Server:** `github-mcp` (`github-mcp-server` binary)
-**Display name:** `🔀 PR Queue`
+- **File:** `morning_agents/agents/pr_queue.py`
+- **MCP server:** `github-mcp`, which is GitHub's `github-mcp-server` binary
+- **Model:** `claude-sonnet-4-6`
+- **Display name:** `🔀 PR Queue`
 
-Surfaces GitHub PRs that need attention. Calls `search_pull_requests` twice concurrently:
+Finds GitHub pull requests that need you. Calls `search_pull_requests` twice at the same time, 20 results each:
 
-- query `is:pr is:open review-requested:<user>` (PRs awaiting your review)
-- query `is:pr is:open author:<user>` (your authored open PRs)
+- `is:pr is:open review-requested:<user>`: waiting on your review
+- `is:pr is:open author:<user>`: your own open pull requests
 
-If a search fails, for example because GitHub rejects the token, the agent reports an error with GitHub's message. Only a search that succeeds with no results is an all-clear.
+`<user>` is `GITHUB_USERNAME`.
 
-Enriches PR timestamps with relative time strings (`"3 days ago"`) via `time_context.relative_time()`. Passes enriched data to Claude for priority assessment.
+If a search fails, for example because GitHub rejects the token, the agent reports an error with GitHub's message. Only a search that succeeds with no results is an all-clear, and then Claude is not called.
 
-**Finding metadata keys:**
+Timestamps get a relative form such as `"3 days ago"` from `time_context.relative_time()` before the pull requests go to Claude, which sets the priority of each.
+
+Finding metadata:
 
 | Key | Description |
 |---|---|
 | `tool_id` | `"github_pr"` |
-| `pr_id` | PR number |
+| `pr_id` | Pull request number |
 | `repo` | `owner/repo` |
 | `url` | GitHub URL |
 | `source` | `"github"` |
 
----
-
 ## CrossRefAgent
 
-**File:** `morning_agents/agents/cross_ref.py`
-**MCP Server:** none
-**Display name:** `🔗 Cross-Reference`
-**Depth:** 1 — `depends_on = ["brewmaster", "devenv", "pr_queue"]`
+- **File:** `morning_agents/agents/cross_ref.py`
+- **MCP server:** none
+- **Model:** none
+- **Display name:** `🔗 Cross-Reference`
+- **Depends on:** `brewmaster`, `devenv`, `pr_queue`
 
-Runs after the three depth-0 agents complete. Receives their results as `upstream` and applies correlation rules from `skills/cross_reference.py` to find relationships across agents (e.g. a Node.js upgrade finding coinciding with Node-related open PRs).
+Runs after the other three and receives their results as `upstream`. It applies the rules in `skills/cross_reference.py`. The one rule today links a Node upgrade finding to open pull requests with Node in the title.
 
-Produces `Finding` objects with `category = "cross_reference"`. Does not call the Claude API or any MCP tools — pure Python logic over upstream findings.
+It is plain Python: no Claude call and no MCP tools. Its findings have `category = "cross_reference"` and carry no `tool_id`.
 
-**Finding metadata keys:**
+Finding metadata:
 
 | Key | Description |
 |---|---|
-| `source_findings` | List of finding IDs that triggered this cross-reference |
-| `source_agents` | List of agent names involved |
+| `source_findings` | IDs of the findings that triggered this one |
+| `source_agents` | Names of the agents involved |

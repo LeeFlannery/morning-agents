@@ -1,24 +1,22 @@
 # Skills
 
-Shared utilities in `morning_agents/skills/`.
-
----
+Shared helpers in `morning_agents/skills/`.
 
 ## `mcp_utils.py`
 
-Helpers for working with MCP tool results.
+Helpers for MCP tool results and model replies.
 
-### `call_tool(session, tool_name, args) → CallToolResult`
+### `call_tool(session, tool_name, arguments, timeout=30.0)`
 
-Calls an MCP tool and returns the raw result.
+Calls an MCP tool and returns the raw `CallToolResult`. It waits up to `timeout` seconds and retries once.
 
 ```python
 result = await call_tool(session, "list_outdated", {})
 ```
 
-### `parse_tool_result(result) → dict | list | str`
+### `parse_tool_result(result) → dict`
 
-Extracts and parses the content from a `CallToolResult`. Handles JSON strings automatically.
+Parses the first text block of a tool result as JSON, after stripping code fences. Raises `json.JSONDecodeError` if the text is not JSON.
 
 ### `extract_json(text) → dict | list`
 
@@ -28,33 +26,35 @@ Parses the JSON value in a model reply. It ignores code fences and any text befo
 parsed = extract_json(response.content[0].text)
 ```
 
+### `parse_failure_message(response) → str`
+
+Builds the error text for a reply that `extract_json` could not parse. If the reply stopped at the `max_tokens` limit, it says so.
+
 ### `strip_fences(text) → str`
 
-Strips markdown code fences from a string (e.g. ` ```json ... ``` `). Used for MCP tool results. For Claude responses, use `extract_json`.
-
----
+Strips Markdown code fences from a string. `parse_tool_result` uses it.
 
 ## `semver.py`
 
-Version classification.
-
 ### `classify(current, latest) → str`
 
-Returns `"patch"`, `"minor"`, `"major"`, `"current"`, or `"unknown"` based on semver comparison.
+Compares two version strings and returns `"patch"`, `"minor"`, `"major"`, `"current"` or `"unknown"`.
 
 ```python
-classify("20.0.0", "22.0.0")  # "major"
-classify("1.2.3", "1.2.4")    # "patch"
-classify("1.2.3", "1.2.3")    # "current"
+classify("20.0.0", "22.0.0")    # "major"
+classify("1.2.3", "1.2.4")      # "patch"
+classify("1.2.3", "1.2.3")      # "current"
+classify("22.1.0", "20.9.0")    # "current": installed is ahead of latest
+classify("4.1.1_1", "4.1.1_2")  # "patch": newer Homebrew revision
+classify("16.2", "16.3")        # "minor": short versions are padded
+classify("abc", "1.0.0")        # "unknown"
 ```
-
----
 
 ## `severity.py`
 
 ### `from_version_jump(jump) → Severity`
 
-Maps a version jump string to a `Severity` value.
+Maps a version jump to a `Severity`.
 
 | Jump | Severity |
 |---|---|
@@ -65,31 +65,30 @@ Maps a version jump string to a `Severity` value.
 | `"unknown"` | `warning` |
 | `"not_installed"` | `warning` |
 
----
+Anything else maps to `warning`.
 
 ## `time_context.py`
 
 ### `relative_time(dt) → str`
 
-Returns a human-friendly relative time string.
+Turns a datetime into a relative phrase.
 
 ```python
-relative_time(three_days_ago)   # "3 days ago"
 relative_time(two_hours_ago)    # "2 hours ago"
+relative_time(a_day_ago)        # "yesterday"
+relative_time(three_days_ago)   # "3 days ago"
 relative_time(just_now)         # "just now"
 ```
-
----
 
 ## `timing.py`
 
 ### `elapsed_ms(start, end) → int`
 
-Returns milliseconds between two `datetime` objects.
+Milliseconds between two `datetime` objects.
 
-### `ms_timer() → context manager`
+### `ms_timer()`
 
-Context manager that captures elapsed time into a list (so it can be read after the block).
+A context manager that records elapsed milliseconds into a one-element list, so the value can be read after the block.
 
 ```python
 with ms_timer() as elapsed:
@@ -97,28 +96,25 @@ with ms_timer() as elapsed:
 duration = elapsed[0]  # ms
 ```
 
----
-
 ## `cross_reference.py`
 
-The correlation rule engine. See [Architecture](architecture.md) for how it fits in.
+The correlation rules. [Architecture](architecture.md#cross-reference-rules) shows where they run.
 
-### `CorrelationRule` (ABC)
+### `CorrelationRule`
 
-Implement `apply(results: list[AgentResult]) -> list[CrossReference]` to add a new rule.
+The abstract base class. Implement `apply(results: list[AgentResult]) -> list[CrossReference]` to write a rule.
 
 ### `NodeUpgradeVsPRRule`
 
-Fires when DevEnv detects a Node.js upgrade AND PRQueue has a Node-related PR open. Emits a `warning` cross-reference recommending coordination.
+Fires when any agent reports a Node upgrade and PR Queue has a Node-related pull request open. It emits one `warning` cross-reference. It needs both of these:
 
-**Triggered by:**
-- A finding with `tool_id == "node"` and severity `warning` or `action_needed`
-- A finding with `tool_id == "github_pr"` whose title contains `node`, `nodejs`, `node.js`, `npm`, or `nvm`
+- A finding with `tool_id == "node"` and severity `warning` or `action_needed`. That can be DevEnv's Node check or Brewmaster's `node` formula.
+- A finding with `tool_id == "github_pr"` whose title contains `node`, `nodejs`, `node.js`, `npm` or `nvm`.
 
 ### `CORRELATION_RULES`
 
-The list of active rules. Add new `CorrelationRule` instances here to activate them.
+The list of active rules. Add a `CorrelationRule` instance here to turn it on.
 
 ### `find_cross_references(results) → list[CrossReference]`
 
-Runs all `CORRELATION_RULES` against the full result set and returns the combined list.
+Runs every rule in `CORRELATION_RULES` and returns the combined list.

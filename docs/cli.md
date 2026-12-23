@@ -1,32 +1,20 @@
 # CLI Reference
 
-## Installation
+Run every command from the repo folder. The MCP servers are started from `mcp-servers/` and runs are saved to `runs/`, both relative to the current directory. From anywhere else, Brewmaster and DevEnv report `MCP servers unavailable`.
 
-```bash
-uv tool install .
-```
+This page writes `morning-agents` for short. Which form you type depends on how you set up:
 
-Installs `morning-agents` globally into uv's tool environment and adds it to your PATH. Run once from the project directory.
+| Setup | Command |
+|---|---|
+| Keys in `.env` | `uv run --env-file .env morning-agents` |
+| Keys already in your shell | `uv run morning-agents` |
+| After `uv tool install .`, keys in your shell | `morning-agents` |
 
-Always run `morning-agents` from the repo folder. The MCP servers are started from `mcp-servers/` and runs are saved to `runs/`, both relative to the current directory. From anywhere else, the agents report `MCP servers unavailable`.
+`uv tool install .` puts a copy of `morning-agents` on your PATH. Refresh it after pulling changes with `uv tool install . --reinstall`. The keys are covered in [Keys and Secret Managers](secrets.md).
 
-Without the global install, use `uv run morning-agents` from the repo folder. The keys it needs are covered in [Keys and Secrets](secrets.md).
+## `morning-agents`
 
-To update after pulling new changes:
-
-```bash
-uv tool install . --reinstall
-```
-
----
-
-Entry point: `morning-agents`
-
----
-
-## `morning-agents` (default)
-
-Run the full morning briefing.
+Run the briefing.
 
 ```bash
 morning-agents [OPTIONS]
@@ -34,36 +22,27 @@ morning-agents [OPTIONS]
 
 | Option | Default | Description |
 |---|---|---|
-| `--agent`, `-a` | `brewmaster devenv pr_queue cross_ref` | Agents to run. Repeat for multiple. |
-| `--parallel / --no-parallel` | `--parallel` | Run agents in parallel. |
-| `--quiet`, `-q` | off | Suppress detail lines in output. |
-| `--json` | off | Output JSON only; skip Rich rendering. |
-| `--no-persist` | off | Skip saving the run to `runs/`. |
-
-**Examples:**
+| `--agent`, `-a` | `brewmaster`, `devenv`, `pr_queue`, `cross_ref` | Agent to run. Repeat it for more than one. |
+| `--parallel / --no-parallel` | `--parallel` | `--no-parallel` runs one agent at a time. |
+| `--quiet`, `-q` | off | Titles only, no detail lines. |
+| `--json` | off | Print only the JSON. Skip the rendered briefing. |
+| `--no-persist` | off | Don't save the run to `runs/`. |
 
 ```bash
-# Full briefing
-morning-agents
+# two agents only
+morning-agents --agent brewmaster --agent devenv
 
-# Quiet mode (just titles, no detail lines)
-morning-agents --quiet
-
-# Run one agent only
-morning-agents --agent brewmaster
-
-# JSON output for scripting
+# JSON for scripting
 morning-agents --json | jq '.summary'
-
-# Don't save this run
-morning-agents --no-persist
 ```
 
----
+The rendered briefing goes to stderr when the run finishes. The `BriefingOutput` JSON goes to stdout.
+
+Exit code `1` if any agent reported an error, or if `--agent` names an agent that doesn't exist.
 
 ## `morning-agents history`
 
-List recent briefing runs.
+List recent runs: time, number of agents, and findings by severity.
 
 ```bash
 morning-agents history [--limit N]
@@ -73,37 +52,29 @@ morning-agents history [--limit N]
 |---|---|---|
 | `--limit` | `10` | Number of runs to show. |
 
----
+`history` does not print run IDs. A run ID is the file name in `runs/` without `.json`.
 
 ## `morning-agents last`
 
-Re-render the most recent saved run.
-
-```bash
-morning-agents last
-```
-
----
+Render the most recent saved run again. Prints to stderr only.
 
 ## `morning-agents show <run-id>`
 
-Show a specific run by briefing ID.
+Render one saved run. Prints to stderr only, and exits `1` if the run doesn't exist.
 
 ```bash
 morning-agents show brief-2026-03-23-091500
 ```
 
-Run IDs are shown in `morning-agents history` output and are also the filenames in `runs/` (without the `.json` extension).
-
----
-
 ## `morning-agents eval`
 
-Run the golden evals: each agent against frozen fixtures, graded by the LLM judge. Needs `ANTHROPIC_API_KEY`.
+Run the five golden eval suites: each agent against frozen fixtures, with Brewmaster twice, graded by the LLM judge. Needs `ANTHROPIC_API_KEY`.
 
 ```bash
-uv run morning-agents eval
+uv run --env-file .env morning-agents eval
 ```
+
+It always exits `0`. To gate on the result, use `pytest -m golden`. See [Evals](evals.md).
 
 ## `morning-agents diff <run-id>`
 
@@ -118,28 +89,30 @@ uv run morning-agents diff brief-2026-03-15-071418 --run-b brief-2026-03-16-0702
 |---|---|---|
 | `--run-b` | most recent run | The run to compare against the baseline. |
 
-`eval` and `diff` use the `evals` package, which is not part of the global install, so run them with `uv run` from the repo folder. See [Evals](evals.md).
+A run ID that doesn't exist ends in a Python traceback (`FileNotFoundError`).
 
----
+`eval` and `diff` use the `evals` package, which is not part of the global install, so run them with `uv run` from the repo folder.
 
-## Output
+## Runs directory
 
-- **stderr**: Rich-rendered briefing (human-readable)
-- **stdout**: `BriefingOutput` JSON (pipeable)
+Saved runs live in `runs/`, relative to the working directory:
 
-Exit code `1` if any agent errored.
-
----
-
-## Runs Directory
-
-Saved runs live in `runs/` relative to the working directory:
-
-```
+```text
 runs/
   brief-2026-03-23-091500.json
   brief-2026-03-22-083012.json
-  ...
 ```
 
 Each file is a full `BriefingOutput` JSON object.
+
+## Dashboard
+
+A local web page for browsing saved runs: a run list, one run in detail with its agents and dependency graph, and a diff of two runs.
+
+```bash
+cd dashboard
+bun install
+bun dev
+```
+
+Open `http://localhost:5173`. It reads `runs/` through the Vite dev server, so it works under `bun dev` only.

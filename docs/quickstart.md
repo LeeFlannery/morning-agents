@@ -2,14 +2,14 @@
 
 ## Prerequisites
 
+- macOS. The agents inspect Homebrew, Xcode and VS Code.
 - Python 3.13+
 - [uv](https://docs.astral.sh/uv/)
 - [Bun](https://bun.sh/)
-- Homebrew
+- [Homebrew](https://brew.sh/)
+- An Anthropic API key and a GitHub token. [Keys and Secret Managers](secrets.md#get-the-keys) says where to get them.
 
----
-
-## 1. Clone and install dependencies
+## 1. Clone and install
 
 ```bash
 git clone https://github.com/LeeFlannery/morning-agents.git
@@ -25,20 +25,15 @@ cd mcp-servers && bun install && cd ..
 brew install github-mcp-server
 ```
 
----
-
-## 2. Set your secrets
+## 2. Set your keys
 
 morning-agents needs `ANTHROPIC_API_KEY`, `GITHUB_TOKEN` and `GITHUB_USERNAME` in its environment. It does not read `.env` by itself.
 
 ```bash
 cp .env.example .env
-# edit .env and fill in the three values
 ```
 
-[Keys and Secrets](secrets.md) covers where to get each key, and how to use 1Password or another secret manager instead of a file.
-
----
+Open `.env` and fill in the three values. To keep them in macOS Keychain, 1Password, Bitwarden, Doppler or Vault instead of a file, see [Keys and Secret Managers](secrets.md).
 
 ## 3. Run it
 
@@ -48,16 +43,25 @@ Run from the repo folder, so the MCP servers in `mcp-servers/` can be found:
 uv run --env-file .env morning-agents
 ```
 
-Progress renders to your terminal. JSON output goes to stdout. Pipe or redirect as needed:
+Nothing prints while the agents work. When they finish, the briefing appears in your terminal, followed by the same run as JSON on stdout. To keep only one of them:
 
 ```bash
-uv run --env-file .env morning-agents | jq '.summary'
+# briefing in the terminal, JSON in a file
 uv run --env-file .env morning-agents > briefing.json
+
+# JSON only
+uv run --env-file .env morning-agents --json | jq '.summary'
 ```
 
-If two agents report `401 invalid x-api-key`, see [When a key is rejected](secrets.md#when-a-key-is-rejected).
+The exit code is `1` if any agent reported an error.
 
----
+### If it fails
+
+| What you see | Cause |
+|---|---|
+| `401` and `invalid x-api-key` | Anthropic rejected the key. See [When a key is rejected](secrets.md#when-a-key-is-rejected). |
+| `MCP servers unavailable` | You are outside the repo folder, or Bun or `github-mcp-server` is not installed. |
+| `Skipped: dependencies failed` on Cross-Reference | Another agent failed. Fix that one. |
 
 ## 4. Optional: install the CLI globally
 
@@ -65,38 +69,50 @@ If two agents report `401 invalid x-api-key`, see [When a key is rejected](secre
 uv tool install .
 ```
 
-This adds `morning-agents` to your PATH. You still run it from the repo folder, with the keys already in your shell:
+This puts `morning-agents` on your PATH. You still run it from the repo folder, and the keys have to be in your shell first. This loads `.env` into the shell and runs it:
 
 ```bash
 set -a; source .env; set +a
 morning-agents
 ```
 
-To update after pulling changes:
+The install is a copy. After pulling changes, refresh it:
 
 ```bash
 uv tool install . --reinstall
 ```
 
-The examples below use the short `morning-agents` form. Without the global install, put `uv run --env-file .env` in front.
-
----
-
 ## Common options
 
+The rest of the docs write `morning-agents` for short. Without the global install, that means `uv run --env-file .env morning-agents`.
+
 ```bash
-morning-agents --quiet              # titles only, no detail lines
-morning-agents --agent brewmaster   # run one agent
-morning-agents --json               # JSON output only, no Rich rendering
-morning-agents --no-persist         # skip saving to runs/
+# titles only, no detail lines
+morning-agents --quiet
+
+# run one agent
+morning-agents --agent brewmaster
+
+# JSON only
+morning-agents --json
+
+# don't save the run to runs/
+morning-agents --no-persist
 ```
 
----
+## Past runs
 
-## View past runs
+Each run is saved as `runs/<run-id>.json`.
 
 ```bash
-morning-agents history              # list recent runs
-morning-agents last                 # re-render the most recent run
+# list recent runs
+morning-agents history
+
+# show the most recent run again
+morning-agents last
+
+# show one run; the ID is its file name in runs/ without .json
 morning-agents show brief-2026-03-23-091500
 ```
+
+Next: [what each agent checks](agents.md), [every command](cli.md), or [adding your own agent](adding-agents.md).
