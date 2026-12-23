@@ -92,7 +92,7 @@ Rule-based correlation. Each `CorrelationRule` receives all `AgentResult` object
 MCP tool call → raw result
   → parse_tool_result() → dict
   → Claude (messages.create) → JSON string
-  → strip_fences() + json.loads() → parsed dict
+  → extract_json() → parsed dict
   → Finding objects
   → AgentResult
   → DAG executor collects all AgentResults

@@ -13,16 +13,24 @@ Helpers for working with MCP tool results.
 Calls an MCP tool and returns the raw result.
 
 ```python
-result = await call_tool(session, "list_outdated_packages", {})
+result = await call_tool(session, "list_outdated", {})
 ```
 
 ### `parse_tool_result(result) → dict | list | str`
 
 Extracts and parses the content from a `CallToolResult`. Handles JSON strings automatically.
 
+### `extract_json(text) → dict | list`
+
+Parses the JSON value in a model reply. It ignores code fences and any text before or after the JSON, and raises `json.JSONDecodeError` if the JSON is missing or cut off. Use it on Claude responses.
+
+```python
+parsed = extract_json(response.content[0].text)
+```
+
 ### `strip_fences(text) → str`
 
-Strips markdown code fences from a string (e.g. ` ```json ... ``` `). Use before `json.loads()` on Claude responses.
+Strips markdown code fences from a string (e.g. ` ```json ... ``` `). Used for MCP tool results. For Claude responses, use `extract_json`.
 
 ---
 
