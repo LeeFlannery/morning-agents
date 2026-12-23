@@ -17,13 +17,19 @@ from morning_agents.contracts.models import (
     Severity,
     ToolCall,
 )
-from morning_agents.skills.mcp_utils import call_tool, extract_json, parse_tool_result, strip_fences
+from morning_agents.skills.mcp_utils import call_tool, extract_json, parse_failure_message, parse_tool_result, strip_fences
 from morning_agents.skills.semver import classify
 from morning_agents.skills.severity import from_version_jump
 from morning_agents.skills.timing import elapsed_ms, ms_timer
 
 _client = anthropic.AsyncAnthropic()
 logger = logging.getLogger(__name__)
+
+# Packages are sent to Claude in batches, so the reply stays well inside
+# max_tokens however many packages are outdated. One call with 2048 tokens
+# was cut off mid-JSON on a machine with 37 outdated packages.
+BATCH_SIZE = 20
+BATCH_MAX_TOKENS = 4096
 
 
 class BrewmasterAgent(BaseAgent):
@@ -45,6 +51,19 @@ class BrewmasterAgent(BaseAgent):
             '"doctor_warnings": [str]}'
         )
 
+    def _error(self, started_at: datetime, tool_calls: list[ToolCall], message: str) -> AgentResult:
+        completed_at = datetime.now(tz=timezone.utc)
+        return AgentResult(
+            agent_name=self.name,
+            agent_display_name=self.display_name,
+            status=AgentStatus.error,
+            started_at=started_at,
+            completed_at=completed_at,
+            duration_ms=elapsed_ms(started_at, completed_at),
+            tool_calls=tool_calls,
+            error=message,
+        )
+
     async def run(self, sessions: dict[str, ClientSession], upstream: dict | None = None) -> AgentResult:
         started_at = datetime.now(tz=timezone.utc)
         session = sessions["homebrew-mcp"]
@@ -63,49 +82,65 @@ class BrewmasterAgent(BaseAgent):
         outdated = parse_tool_result(outdated_result)
         doctor = parse_tool_result(doctor_result)
 
-        # ── Step 3: Claude reasoning ──────────────────────────────────────────
+        if "error" in outdated:
+            return self._error(started_at, tool_calls, f"homebrew-mcp list_outdated failed: {outdated['error']}")
+
+        # ── Step 3: Claude reasoning, one call per batch of packages ──────────
         all_packages = outdated.get("formulae", []) + outdated.get("casks", [])
-        user_content = (
-            f"Outdated packages ({len(all_packages)} total):\n"
-            + json.dumps(all_packages, indent=2)
-            + f"\n\nBrew doctor healthy: {doctor.get('healthy')}\n"
-            + f"Doctor warnings: {json.dumps(doctor.get('warnings', []))}"
-        )
+        tool_warnings = [w for w in doctor.get("warnings", []) if isinstance(w, str)]
+        batches = [all_packages[i:i + BATCH_SIZE] for i in range(0, len(all_packages), BATCH_SIZE)] or [[]]
+
+        def _prompt(index: int, batch: list[dict]) -> str:
+            content = f"Outdated packages ({len(batch)} in this batch):\n" + json.dumps(batch, indent=2)
+            if index == 0:
+                content += (
+                    f"\n\nBrew doctor healthy: {doctor.get('healthy')}\n"
+                    f"Doctor warnings: {json.dumps(tool_warnings)}"
+                )
+            else:
+                content += "\n\nBrew doctor is reported with another batch. Return an empty doctor_warnings list."
+            return content
+
+        async def _assess(index: int, batch: list[dict]):
+            return await _client.messages.create(
+                model=self.model,
+                max_tokens=BATCH_MAX_TOKENS,
+                system=self.get_system_prompt(),
+                messages=[{"role": "user", "content": _prompt(index, batch)}],
+            )
 
         with ms_timer() as elapsed:
-            response = await _client.messages.create(
-                model=self.model,
-                max_tokens=2048,
-                system=self.get_system_prompt(),
-                messages=[{"role": "user", "content": user_content}],
-            )
-        tool_calls.append(ToolCall(tool="messages.create", server="anthropic", duration_ms=elapsed[0], success=True))
-        logger.info("model reply (stop_reason=%s):\n%s", response.stop_reason, response.content[0].text)
+            responses = await asyncio.gather(*(_assess(i, b) for i, b in enumerate(batches)))
+        for _ in responses:
+            tool_calls.append(ToolCall(tool="messages.create", server="anthropic", duration_ms=elapsed[0], success=True))
 
-        # ── Step 4: parse Claude response into Findings ───────────────────────
-        try:
-            parsed = extract_json(response.content[0].text)
-        except json.JSONDecodeError:
-            completed_at = datetime.now(tz=timezone.utc)
-            return AgentResult(
-                agent_name=self.name,
-                agent_display_name=self.display_name,
-                status=AgentStatus.error,
-                started_at=started_at,
-                completed_at=completed_at,
-                duration_ms=elapsed_ms(started_at, completed_at),
-                tool_calls=tool_calls,
-                error=f"Failed to parse Claude response as JSON: {strip_fences(response.content[0].text)[:200]}",
-            )
+        # ── Step 4: parse Claude's replies ────────────────────────────────────
+        assessed: dict[str, dict] = {}
+        claude_warnings: list[str] = []
+        for response in responses:
+            logger.info("model reply (stop_reason=%s):\n%s", response.stop_reason, response.content[0].text)
+            try:
+                parsed = extract_json(response.content[0].text)
+            except json.JSONDecodeError:
+                return self._error(started_at, tool_calls, parse_failure_message(response))
+            for item in parsed.get("findings", []):
+                if isinstance(item, dict) and item.get("package"):
+                    assessed[str(item["package"]).lower()] = item
+            claude_warnings += [w for w in parsed.get("doctor_warnings", []) if isinstance(w, str)]
 
         now = datetime.now(tz=timezone.utc)
 
-        for i, pkg in enumerate(parsed.get("findings", []), start=1):
-            current = pkg.get("current", "?")
-            latest = pkg.get("latest", "?")
+        # ── Step 5: one Finding per package homebrew reported ─────────────────
+        # Names and versions come from the tool, not from Claude's echo of them,
+        # so a package Claude skips or misquotes still gets a correct finding.
+        for i, pkg in enumerate(all_packages, start=1):
+            name = str(pkg.get("name", "?"))
+            current = str(pkg.get("current", "?"))
+            latest = str(pkg.get("latest", "?"))
+            item = assessed.get(name.lower(), {})
             jump = classify(current, latest)
             if jump == "unknown":
-                jump = pkg.get("jump", "unknown")
+                jump = item.get("jump", "unknown")
             severity = from_version_jump(jump)
 
             findings.append(Finding(
@@ -113,11 +148,11 @@ class BrewmasterAgent(BaseAgent):
                 source_agent=self.name,
                 category="safe_upgrade" if severity == Severity.info else "outdated_package",
                 severity=severity,
-                title=f"{pkg.get('package', '?')}: {current} → {latest} ({jump})",
-                detail=pkg.get("detail", ""),
+                title=f"{name}: {current} → {latest} ({jump})",
+                detail=item.get("detail", ""),
                 metadata={
-                    "tool_id": pkg.get("package", "").lower(),
-                    "package": pkg.get("package"),
+                    "tool_id": name.lower(),
+                    "package": name,
                     "current_version": current,
                     "latest_version": latest,
                     "version_jump": jump,
@@ -126,7 +161,8 @@ class BrewmasterAgent(BaseAgent):
                 timestamp=now,
             ))
 
-        for i, warning in enumerate(parsed.get("doctor_warnings", []), start=1):
+        # Claude's wording when it gave any; brew doctor's own text otherwise.
+        for i, warning in enumerate(claude_warnings or tool_warnings, start=1):
             findings.append(Finding(
                 id=f"brew-doc-{i:03d}",
                 source_agent=self.name,
