@@ -1,0 +1,46 @@
+name: Tests
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync --locked
+      - name: Run the tests that need no keys
+        run: uv run pytest -m "not golden and not live"
+
+  golden-evals:
+    name: golden-evals
+    # Pull requests from forks get no secrets, so they run only the job above.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      # Matches the login in evals/golden/pr_queue/search_results.json
+      GITHUB_USERNAME: lee
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fail if the API key is missing
+        run: |
+          if [ -z "$ANTHROPIC_API_KEY" ]; then
+            echo "::error::ANTHROPIC_API_KEY is not set. Add it under Settings > Secrets and variables > Actions (and > Dependabot for Dependabot pull requests)."
+            exit 1
+          fi
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync --locked
+      - name: Run the golden evals with the LLM judge
+        run: uv run pytest -m golden -s
