@@ -11,7 +11,9 @@ Checks Homebrew package health. Calls two MCP tools concurrently:
 - `list_outdated`: returns packages with current/latest versions
 - `get_doctor_status`: returns warning strings
 
-Passes results to Claude for severity assessment. Classifies version jumps (patch/minor/major) via `semver.classify()`.
+Sends the packages to Claude in batches of 20 for a short assessment of each, so a long list never overruns the reply limit. Each finding is built from Homebrew's own name and versions, and the jump (patch/minor/major) comes from `semver.classify()`. Claude supplies the `detail` text, and the jump only when the versions aren't semver. A package Claude skips is still reported.
+
+If `list_outdated` returns an error, the agent reports an error instead of an all-clear.
 
 **Finding metadata keys:**
 
@@ -39,7 +41,7 @@ Checks dev tool version freshness. Calls four MCP tools concurrently:
 - `check_node_version`
 - `check_python_version`
 
-Feeds results to Claude with `tool_id` hints per tool. Uses `semver.classify()` as authoritative override over Claude's jump classification.
+Feeds results to Claude with `tool_id` hints per tool. The installed and latest versions in each finding come from the tools, not from Claude's reply, and `semver.classify()` decides the jump. When a tool can't report a latest version, the finding says `unknown` and has the category `version_unknown`.
 
 **Finding metadata keys:**
 
@@ -64,6 +66,8 @@ Surfaces GitHub PRs that need attention. Calls `search_pull_requests` twice conc
 
 - query `is:pr is:open review-requested:<user>` (PRs awaiting your review)
 - query `is:pr is:open author:<user>` (your authored open PRs)
+
+If a search fails, for example because GitHub rejects the token, the agent reports an error with GitHub's message. Only a search that succeeds with no results is an all-clear.
 
 Enriches PR timestamps with relative time strings (`"3 days ago"`) via `time_context.relative_time()`. Passes enriched data to Claude for priority assessment.
 
