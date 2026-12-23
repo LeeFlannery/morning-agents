@@ -144,5 +144,5 @@ Flags agent failures, finding count drops, detail quality drops, and DAG stage c
 
 ## License
 
-Morning Agents is licensed under the Apache License 2.0.
+Copyright 2026 Lee Flannery. Morning Agents is licensed under the [Apache License 2.0](LICENSE).
 Branding, site content, and related media assets are not included unless explicitly stated.
