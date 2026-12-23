@@ -7,16 +7,33 @@ repo_name: LeeFlannery/morning-agents
 theme:
   name: material
   custom_dir: overrides
+  font:
+    text: Archivo
+    code: JetBrains Mono
   palette:
-    scheme: slate
-    primary: indigo
-    accent: amber
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light
   features:
     - navigation.tabs
     - navigation.sections
     - navigation.top
     - navigation.footer
     - content.code.copy
+
+extra_css:
+  - stylesheets/extra.css
 
 nav:
   - Home: index.md
