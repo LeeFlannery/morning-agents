@@ -1,6 +1,6 @@
 # Contracts
 
-All Pydantic models live in `morning_agents/contracts/models.py`.
+The output of a run is a set of Pydantic models in `morning_agents/contracts/models.py`.
 
 ## Enums
 
@@ -22,49 +22,43 @@ class AgentStatus(str, Enum):
     error = "error"
 ```
 
----
-
-## Core Models
+## Core models
 
 ### `Finding`
 
-A single piece of intel from an agent.
+One thing an agent found.
 
 | Field | Type | Description |
 |---|---|---|
 | `id` | `str` | Unique ID, e.g. `"brew-001"` |
 | `source_agent` | `str` | Agent name that produced this |
 | `category` | `str` | Free-form category tag |
-| `severity` | `Severity` | `info` / `warning` / `action_needed` |
+| `severity` | `Severity` | `info`, `warning` or `action_needed` |
 | `title` | `str` | One-line summary |
 | `detail` | `str` | Longer description |
-| `metadata` | `dict[str, Any]` | Agent-specific data (always include `tool_id`) |
+| `metadata` | `dict[str, Any]` | Agent-specific data. See [Agents](agents.md) for each agent's keys. |
 | `timestamp` | `AwareDatetime` | UTC timestamp |
 
-> **Convention:** Always include `tool_id` in `metadata`. Cross-reference rules key on it.
-
----
+Put a `tool_id` in `metadata`. Cross-reference rules match on it. The exception is Cross-Reference's own findings, which have none.
 
 ### `AgentResult`
 
-One agent's complete output.
+Everything one agent returned.
 
 | Field | Type | Description |
 |---|---|---|
 | `agent_name` | `str` | Agent identifier |
 | `agent_display_name` | `str` | Display string with emoji |
-| `status` | `AgentStatus` | Success / partial / error |
+| `status` | `AgentStatus` | `success`, `partial` or `error` |
 | `started_at` | `AwareDatetime` | When the agent started |
 | `completed_at` | `AwareDatetime` | When it finished |
 | `duration_ms` | `int` | Wall time in milliseconds |
 | `findings` | `list[Finding]` | All findings |
-| `summary` | `FindingSummary \| None` | Computed by `compute_summary()` |
-| `tool_calls` | `list[ToolCall]` | MCP and API calls made |
-| `error` | `str \| None` | Error message if status is error |
+| `summary` | `Optional[FindingSummary]` | Computed by `compute_summary()` |
+| `tool_calls` | `list[ToolCall]` | MCP and Claude calls made |
+| `error` | `Optional[str]` | Error message when status is `error` |
 
-`compute_summary()` is called by the orchestrator after `agent.run()` returns.
-
----
+The DAG executor calls `compute_summary()` after `agent.run()` returns.
 
 ### `CrossReference`
 
@@ -80,27 +74,23 @@ A correlation between findings from different agents.
 | `source_agents` | `list[str]` | Agent names involved |
 | `timestamp` | `AwareDatetime` | When the cross-reference was generated |
 
----
-
 ### `BriefingOutput`
 
-The top-level output contract. Everything else is nested here.
+The top-level output of a run. Everything else is nested in it.
 
 | Field | Type | Description |
 |---|---|---|
-| `version` | `str` | App version |
+| `version` | `str` | `VERSION` from `config.py` |
 | `briefing_id` | `str` | e.g. `"brief-2026-03-23-091500"` |
 | `generated_at` | `AwareDatetime` | UTC timestamp |
 | `duration_ms` | `int` | Total wall time |
 | `agent_results` | `list[AgentResult]` | One per agent |
 | `cross_references` | `list[CrossReference]` | Correlated findings |
 | `summary` | `BriefingSummary` | Counts and stats |
-| `execution` | `ExecutionMeta` | DAG stages, dependency graph, retry counts |
+| `execution` | `Optional[ExecutionMeta]` | DAG stages and dependency graph. Set on every run. |
 | `config` | `BriefingConfig` | Runtime config snapshot |
 
----
-
-### Supporting Models
+### Supporting models
 
 **`ToolCall`** records a single MCP tool or API call:
 
@@ -120,7 +110,7 @@ class FindingSummary(BaseModel):
     by_severity: dict[str, int]
 ```
 
-**`BriefingSummary`** stores briefing-level stats:
+**`BriefingSummary`** stores counts for the whole run:
 
 ```python
 class BriefingSummary(BaseModel):
@@ -132,11 +122,26 @@ class BriefingSummary(BaseModel):
     mcp_servers_used: int
 ```
 
----
+**`BriefingConfig`** records what the run was asked to do:
+
+```python
+class BriefingConfig(BaseModel):
+    agents_enabled: list[str]
+    quiet_mode: bool = False
+```
+
+**`ExecutionMeta`** records how the run was ordered. `retries` is reserved and always empty today:
+
+```python
+class ExecutionMeta(BaseModel):
+    stages: list[list[str]]
+    dependency_graph: dict[str, list[str]]
+    retries: dict[str, int] = {}
+```
 
 ## JSON Schemas
 
-The output contracts are published as JSON Schema (draft 2020-12), so other tools and coding agents can validate a briefing without reading the Python.
+The output contracts are published as JSON Schema (draft 2020-12), so other tools and coding agents can validate a briefing without reading the Python. The schemas describe the JSON that a run writes, so they mark every field as required, including the ones that have defaults in the models.
 
 | Schema | Describes |
 |---|---|
