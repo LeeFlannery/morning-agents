@@ -6,12 +6,14 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="A CLI morning briefing tool powered by MCP agents and Claude.">
+        <meta name="description" content="A Python CLI that runs a morning briefing for developers, with agents backed by MCP servers and Claude.">
       
       
       
+        <link rel="canonical" href="https://leeflannery.github.io/morning-agents/architecture/">
       
-        <link rel="prev" href="../secrets/">
+      
+        <link rel="prev" href="../cli/">
       
       
         <link rel="next" href="../agents/">
@@ -46,10 +48,12 @@
         
         
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
-        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Archivo:300,300i,400,400i,700,700i%7CJetBrains+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Archivo";--md-code-font:"JetBrains Mono"}</style>
       
     
+    
+      <link rel="stylesheet" href="../stylesheets/extra.css">
     
     <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
@@ -57,15 +61,29 @@
 
     
     
+  
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="morning-agents">
+  <meta property="og:title" content="Architecture · morning-agents">
+  <meta property="og:description" content="A Python CLI that runs a morning briefing for developers, with agents backed by MCP servers and Claude.">
+  
+  <meta property="og:url" content="https://leeflannery.github.io/morning-agents/architecture/">
+  
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Architecture · morning-agents">
+  <meta name="twitter:description" content="A Python CLI that runs a morning briefing for developers, with agents backed by MCP servers and Claude.">
+
   </head>
   
   
     
     
+      
     
     
     
-    <body dir="ltr" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="amber">
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
   
     
     <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
@@ -116,7 +134,33 @@
     </div>
     
       
+        <form class="md-header__option" data-md-component="palette">
+  
     
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to dark"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to light"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
     
     
     
@@ -211,36 +255,18 @@
   
   
   
-    <li class="md-tabs__item">
-      <a href="../quickstart/" class="md-tabs__link">
-        
-  
-  
     
-  
-  Quickstart
-
-      </a>
-    </li>
-  
-
-      
-        
-  
-  
-  
-  
-    <li class="md-tabs__item">
-      <a href="../secrets/" class="md-tabs__link">
-        
-  
-  
     
+      <li class="md-tabs__item">
+        <a href="../quickstart/" class="md-tabs__link">
+          
   
-  Keys and Secrets
+  
+  Get started
 
-      </a>
-    </li>
+        </a>
+      </li>
+    
   
 
       
@@ -251,17 +277,18 @@
     
   
   
-    <li class="md-tabs__item md-tabs__item--active">
-      <a href="./" class="md-tabs__link">
-        
-  
-  
     
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="./" class="md-tabs__link">
+          
   
-  Architecture
+  
+  How it works
 
-      </a>
-    </li>
+        </a>
+      </li>
+    
   
 
       
@@ -270,112 +297,18 @@
   
   
   
-    <li class="md-tabs__item">
-      <a href="../agents/" class="md-tabs__link">
-        
-  
-  
     
-  
-  Agents
-
-      </a>
-    </li>
-  
-
-      
-        
-  
-  
-  
-  
-    <li class="md-tabs__item">
-      <a href="../contracts/" class="md-tabs__link">
-        
-  
-  
     
+      <li class="md-tabs__item">
+        <a href="../adding-agents/" class="md-tabs__link">
+          
   
-  Contracts
+  
+  Build on it
 
-      </a>
-    </li>
-  
-
-      
-        
-  
-  
-  
-  
-    <li class="md-tabs__item">
-      <a href="../skills/" class="md-tabs__link">
-        
-  
-  
+        </a>
+      </li>
     
-  
-  Skills
-
-      </a>
-    </li>
-  
-
-      
-        
-  
-  
-  
-  
-    <li class="md-tabs__item">
-      <a href="../cli/" class="md-tabs__link">
-        
-  
-  
-    
-  
-  CLI Reference
-
-      </a>
-    </li>
-  
-
-      
-        
-  
-  
-  
-  
-    <li class="md-tabs__item">
-      <a href="../adding-agents/" class="md-tabs__link">
-        
-  
-  
-    
-  
-  Adding an Agent
-
-      </a>
-    </li>
-  
-
-      
-        
-  
-  
-  
-  
-    <li class="md-tabs__item">
-      <a href="../evals/" class="md-tabs__link">
-        
-  
-  
-    
-  
-  Evals
-
-      </a>
-    </li>
   
 
       
@@ -457,6 +390,58 @@
   
   
   
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Get started
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Get started
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
     <li class="md-nav__item">
       <a href="../quickstart/" class="md-nav__link">
         
@@ -477,9 +462,10 @@
     </li>
   
 
-    
-      
-      
+              
+            
+              
+                
   
   
   
@@ -492,7 +478,7 @@
   <span class="md-ellipsis">
     
   
-    Keys and Secrets
+    Keys and Secret Managers
   
 
     
@@ -504,9 +490,102 @@
     </li>
   
 
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CLI Reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
     
       
       
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    How it works
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    How it works
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
   
   
     
@@ -572,17 +651,6 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#overview" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Overview
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#components" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -595,10 +663,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#cli-morning_agentsclipy" class="md-nav__link">
+  <a href="#cli" class="md-nav__link">
     <span class="md-ellipsis">
       
-        CLI (morning_agents/cli.py)
+        CLI
       
     </span>
   </a>
@@ -606,10 +674,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#orchestrator-morning_agentsorchestrator" class="md-nav__link">
+  <a href="#orchestrator" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Orchestrator (morning_agents/orchestrator/)
+        Orchestrator
       
     </span>
   </a>
@@ -617,10 +685,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#resourcecontext-morning_agentsorchestratorresourcespy" class="md-nav__link">
+  <a href="#resourcecontext" class="md-nav__link">
     <span class="md-ellipsis">
       
-        ResourceContext (morning_agents/orchestrator/resources.py)
+        ResourceContext
       
     </span>
   </a>
@@ -628,10 +696,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#baseagent-morning_agentsagentsbasepy" class="md-nav__link">
+  <a href="#baseagent" class="md-nav__link">
     <span class="md-ellipsis">
       
-        BaseAgent (morning_agents/agents/base.py)
+        BaseAgent
       
     </span>
   </a>
@@ -639,10 +707,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#servermanager-morning_agentsorchestratorserver_managerpy" class="md-nav__link">
+  <a href="#servermanager" class="md-nav__link">
     <span class="md-ellipsis">
       
-        ServerManager (morning_agents/orchestrator/server_manager.py)
+        ServerManager
       
     </span>
   </a>
@@ -650,10 +718,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#persistence-morning_agentspersistencepy" class="md-nav__link">
+  <a href="#persistence" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Persistence (morning_agents/persistence.py)
+        Persistence
       
     </span>
   </a>
@@ -661,10 +729,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#cross-reference-engine-morning_agentsskillscross_referencepy" class="md-nav__link">
+  <a href="#cross-reference-rules" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Cross-Reference Engine (morning_agents/skills/cross_reference.py)
+        Cross-reference rules
       
     </span>
   </a>
@@ -680,7 +748,7 @@
   <a href="#data-flow" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Data Flow
+        Data flow
       
     </span>
   </a>
@@ -699,10 +767,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#stdout-vs-stderr" class="md-nav__link">
+  <a href="#stdout-and-stderr" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Stdout vs Stderr
+        Stdout and stderr
       
     </span>
   </a>
@@ -716,9 +784,10 @@
     </li>
   
 
-    
-      
-      
+              
+            
+              
+                
   
   
   
@@ -743,9 +812,10 @@
     </li>
   
 
-    
-      
-      
+              
+            
+              
+                
   
   
   
@@ -770,9 +840,10 @@
     </li>
   
 
-    
-      
-      
+              
+            
+              
+                
   
   
   
@@ -797,6 +868,14 @@
     </li>
   
 
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
     
       
       
@@ -804,15 +883,31 @@
   
   
   
-    <li class="md-nav__item">
-      <a href="../cli/" class="md-nav__link">
+    
+    
+    
+    
+      
+      
         
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
   
   
   <span class="md-ellipsis">
     
   
-    CLI Reference
+    Build on it
   
 
     
@@ -820,13 +915,22 @@
   
   
 
-      </a>
-    </li>
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Build on it
   
 
-    
-      
-      
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
   
   
   
@@ -851,9 +955,10 @@
     </li>
   
 
-    
-      
-      
+              
+            
+              
+                
   
   
   
@@ -875,6 +980,14 @@
   
 
       </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
     </li>
   
 
@@ -906,17 +1019,6 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#overview" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Overview
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#components" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -929,10 +1031,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#cli-morning_agentsclipy" class="md-nav__link">
+  <a href="#cli" class="md-nav__link">
     <span class="md-ellipsis">
       
-        CLI (morning_agents/cli.py)
+        CLI
       
     </span>
   </a>
@@ -940,10 +1042,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#orchestrator-morning_agentsorchestrator" class="md-nav__link">
+  <a href="#orchestrator" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Orchestrator (morning_agents/orchestrator/)
+        Orchestrator
       
     </span>
   </a>
@@ -951,10 +1053,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#resourcecontext-morning_agentsorchestratorresourcespy" class="md-nav__link">
+  <a href="#resourcecontext" class="md-nav__link">
     <span class="md-ellipsis">
       
-        ResourceContext (morning_agents/orchestrator/resources.py)
+        ResourceContext
       
     </span>
   </a>
@@ -962,10 +1064,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#baseagent-morning_agentsagentsbasepy" class="md-nav__link">
+  <a href="#baseagent" class="md-nav__link">
     <span class="md-ellipsis">
       
-        BaseAgent (morning_agents/agents/base.py)
+        BaseAgent
       
     </span>
   </a>
@@ -973,10 +1075,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#servermanager-morning_agentsorchestratorserver_managerpy" class="md-nav__link">
+  <a href="#servermanager" class="md-nav__link">
     <span class="md-ellipsis">
       
-        ServerManager (morning_agents/orchestrator/server_manager.py)
+        ServerManager
       
     </span>
   </a>
@@ -984,10 +1086,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#persistence-morning_agentspersistencepy" class="md-nav__link">
+  <a href="#persistence" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Persistence (morning_agents/persistence.py)
+        Persistence
       
     </span>
   </a>
@@ -995,10 +1097,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#cross-reference-engine-morning_agentsskillscross_referencepy" class="md-nav__link">
+  <a href="#cross-reference-rules" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Cross-Reference Engine (morning_agents/skills/cross_reference.py)
+        Cross-reference rules
       
     </span>
   </a>
@@ -1014,7 +1116,7 @@
   <a href="#data-flow" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Data Flow
+        Data flow
       
     </span>
   </a>
@@ -1033,10 +1135,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#stdout-vs-stderr" class="md-nav__link">
+  <a href="#stdout-and-stderr" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Stdout vs Stderr
+        Stdout and stderr
       
     </span>
   </a>
@@ -1064,68 +1166,69 @@
 
 
 <h1 id="architecture">Architecture<a class="headerlink" href="#architecture" title="Permanent link">&para;</a></h1>
-<h2 id="overview">Overview<a class="headerlink" href="#overview" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code>CLI (cli.py)
   └─ Orchestrator (orchestrator/)
-       ├─ ServerManager          starts MCP servers, holds ClientSession objects
-       ├─ ResourceContext        semaphore + workspace root + briefing ID
-       ├─ execute_dag()          topological execution via graphlib.TopologicalSorter
-       │    ├─ depth 0: [BrewmasterAgent, DevEnvAgent, PRQueueAgent]  (concurrent)
-       │    └─ depth 1: [CrossRefAgent]  (receives depth-0 results as upstream)
-       ├─ persist_briefing()     writes runs/brief-YYYY-MM-DD-HHMMSS.json
-       └─ BriefingOutput         final contract, JSON to stdout
+       ├─ ServerManager       starts MCP servers, holds their sessions
+       ├─ ResourceContext     semaphore, workspace root, briefing ID
+       ├─ execute_dag()       runs agents in dependency order
+       │    ├─ depth 0: Brewmaster, DevEnv, PR Queue   (together)
+       │    └─ depth 1: Cross-Reference                (gets depth-0 results)
+       ├─ persist_briefing()  writes runs/brief-YYYY-MM-DD-HHMMSS.json
+       └─ BriefingOutput      the final contract, JSON to stdout
 </code></pre></div>
 <h2 id="components">Components<a class="headerlink" href="#components" title="Permanent link">&para;</a></h2>
-<h3 id="cli-morning_agentsclipy">CLI (<code>morning_agents/cli.py</code>)<a class="headerlink" href="#cli-morning_agentsclipy" title="Permanent link">&para;</a></h3>
-<p>Typer app. Parses options, constructs agent classes, runs the orchestrator, renders output. Subcommands (<code>history</code>, <code>last</code>, <code>show</code>) use the persistence layer directly.</p>
-<h3 id="orchestrator-morning_agentsorchestrator">Orchestrator (<code>morning_agents/orchestrator/</code>)<a class="headerlink" href="#orchestrator-morning_agentsorchestrator" title="Permanent link">&para;</a></h3>
-<p>The orchestrator package has four modules:</p>
+<h3 id="cli">CLI<a class="headerlink" href="#cli" title="Permanent link">&para;</a></h3>
+<p><code>morning_agents/cli.py</code></p>
+<p>A Typer app. It parses options, picks the agent classes, runs the orchestrator and renders the result. <code>history</code>, <code>last</code> and <code>show</code> read saved runs through the persistence layer. <code>eval</code> and <code>diff</code> call into <code>evals/</code>.</p>
+<h3 id="orchestrator">Orchestrator<a class="headerlink" href="#orchestrator" title="Permanent link">&para;</a></h3>
+<p><code>morning_agents/orchestrator/</code></p>
 <table>
 <thead>
 <tr>
 <th>Module</th>
-<th>Responsibility</th>
+<th>Does</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><code>orchestrator.py</code></td>
-<td>Briefing lifecycle: setup, DAG execution, result assembly, persist</td>
+<td>One briefing from start to finish: setup, DAG execution, result assembly, save</td>
 </tr>
 <tr>
 <td><code>dag_executor.py</code></td>
-<td><code>execute_dag()</code> — topological sort, concurrency, failure isolation</td>
+<td><code>execute_dag()</code>: topological sort, concurrency, failure isolation</td>
 </tr>
 <tr>
 <td><code>server_manager.py</code></td>
-<td>MCP server process lifecycle, <code>ClientSession</code> management</td>
+<td>Starts and stops MCP server processes, holds each <code>ClientSession</code></td>
 </tr>
 <tr>
 <td><code>resources.py</code></td>
-<td><code>ResourceContext</code> dataclass injected into every agent</td>
+<td><code>ResourceContext</code>, passed to every agent</td>
 </tr>
 </tbody>
 </table>
-<p><strong>DAG execution flow:</strong></p>
+<p>How <code>execute_dag()</code> runs the agents:</p>
 <ol>
-<li>Build dependency graph from each agent's <code>depends_on</code></li>
-<li>Dependencies are <em>soft</em>: if a declared dependency is not in the active agent set, it is silently ignored rather than erroring (supports partial runs)</li>
-<li><code>TopologicalSorter.get_ready()</code> yields each tier of agents that have no remaining unfinished dependencies</li>
-<li>Each tier runs concurrently via <code>asyncio.gather</code></li>
-<li>Failed agents cascade: dependents are skipped and marked as errors, but independent agents still run</li>
-<li>Each <code>run()</code> call is gated by a shared <code>asyncio.Semaphore</code> (default: 4) to prevent rate-limit hammering on the Anthropic API</li>
+<li>It builds the dependency graph from each agent's <code>depends_on</code>.</li>
+<li>A dependency that isn't in the run is ignored, so <code>--agent cross_ref --agent devenv</code> still works.</li>
+<li><code>graphlib.TopologicalSorter.get_ready()</code> yields the agents whose dependencies are done, and that group runs together under <code>asyncio.gather</code>.</li>
+<li>When an agent fails, the agents that depend on it are skipped and marked as errors. The others still run.</li>
+<li>A shared <code>asyncio.Semaphore</code> allows at most 4 agents in <code>run()</code> at once (<code>MAX_CONCURRENT_API_CALLS</code>). <code>--no-parallel</code> makes it 1. Calls inside one agent, such as Brewmaster's batches, are not limited by it.</li>
 </ol>
-<h3 id="resourcecontext-morning_agentsorchestratorresourcespy">ResourceContext (<code>morning_agents/orchestrator/resources.py</code>)<a class="headerlink" href="#resourcecontext-morning_agentsorchestratorresourcespy" title="Permanent link">&para;</a></h3>
-<p>Frozen dataclass injected into every agent at construction time. Holds:</p>
+<h3 id="resourcecontext">ResourceContext<a class="headerlink" href="#resourcecontext" title="Permanent link">&para;</a></h3>
+<p><code>morning_agents/orchestrator/resources.py</code></p>
+<p>A frozen dataclass given to every agent when it is constructed:</p>
 <ul>
-<li><code>semaphore</code> — shared concurrency gate for API calls</li>
-<li><code>workspace_root</code> — base path for per-run agent workspaces (<code>runs/</code>)</li>
-<li><code>briefing_id</code> — current run ID (used to namespace workspaces)</li>
-<li><code>server_manager</code> — reference for agents that need direct session access</li>
+<li><code>semaphore</code>: the gate from step 5</li>
+<li><code>workspace_root</code>: base path for agent workspaces (<code>runs/</code>)</li>
+<li><code>briefing_id</code>: the current run ID</li>
+<li><code>server_manager</code>: the running <code>ServerManager</code></li>
 </ul>
-<p>Agents with <code>workspace_type = "scratch"</code> or <code>"persistent"</code> call <code>self.workspace</code> to get their isolated <code>runs/&lt;briefing_id&gt;/&lt;agent_name&gt;/</code> directory.</p>
-<h3 id="baseagent-morning_agentsagentsbasepy">BaseAgent (<code>morning_agents/agents/base.py</code>)<a class="headerlink" href="#baseagent-morning_agentsagentsbasepy" title="Permanent link">&para;</a></h3>
-<p>Abstract base class. Subclasses must define three class attributes:</p>
+<p>An agent with <code>workspace_type</code> set to <code>"scratch"</code> or <code>"persistent"</code> gets a <code>runs/&lt;briefing_id&gt;/&lt;agent_name&gt;/</code> directory from <code>self.workspace</code>. The two values behave the same today, and none of the four shipped agents uses a workspace.</p>
+<h3 id="baseagent">BaseAgent<a class="headerlink" href="#baseagent" title="Permanent link">&para;</a></h3>
+<p><code>morning_agents/agents/base.py</code></p>
+<p>The abstract base class. A subclass defines three class attributes and two methods:</p>
 <div class="highlight"><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">MyAgent</span><span class="p">(</span><span class="n">BaseAgent</span><span class="p">):</span>
     <span class="n">name</span> <span class="o">=</span> <span class="s2">"my_agent"</span>                  <span class="c1"># unique key, used in depends_on</span>
     <span class="n">display_name</span> <span class="o">=</span> <span class="s2">"My Agent"</span>          <span class="c1"># shown in terminal output</span>
@@ -1133,7 +1236,10 @@
 
     <span class="c1"># Optional:</span>
     <span class="n">depends_on</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"other_agent"</span><span class="p">]</span>       <span class="c1"># upstream agents (default: [])</span>
-    <span class="n">workspace_type</span> <span class="o">=</span> <span class="s2">"scratch"</span>         <span class="c1"># "none" | "scratch" | "persistent"</span>
+    <span class="n">workspace_type</span> <span class="o">=</span> <span class="s2">"scratch"</span>         <span class="c1"># "none" (default) | "scratch" | "persistent"</span>
+    <span class="n">model</span> <span class="o">=</span> <span class="n">HAIKU</span>                      <span class="c1"># default: MODEL from config.py</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_system_prompt</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span> <span class="o">...</span>
 
     <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">run</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span>
@@ -1141,28 +1247,35 @@
         <span class="n">upstream</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">AgentResult</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">AgentResult</span><span class="p">:</span> <span class="o">...</span>
 </code></pre></div>
-<p><code>upstream</code> is <code>None</code> for depth-0 agents, and <code>{agent_name: AgentResult}</code> for agents that declared <code>depends_on</code>.</p>
-<h3 id="servermanager-morning_agentsorchestratorserver_managerpy">ServerManager (<code>morning_agents/orchestrator/server_manager.py</code>)<a class="headerlink" href="#servermanager-morning_agentsorchestratorserver_managerpy" title="Permanent link">&para;</a></h3>
-<p>Starts and shuts down MCP servers as child processes over stdio. Deduplicates: if multiple agents need the same server, it starts once and shares the <code>ClientSession</code>. Server configs live in <code>config.py → SERVER_REGISTRY</code>.</p>
-<h3 id="persistence-morning_agentspersistencepy">Persistence (<code>morning_agents/persistence.py</code>)<a class="headerlink" href="#persistence-morning_agentspersistencepy" title="Permanent link">&para;</a></h3>
-<p>Saves/loads briefing runs as JSON files in <code>runs/</code>. Files are named <code>brief-YYYY-MM-DD-HHMMSS.json</code>.</p>
-<h3 id="cross-reference-engine-morning_agentsskillscross_referencepy">Cross-Reference Engine (<code>morning_agents/skills/cross_reference.py</code>)<a class="headerlink" href="#cross-reference-engine-morning_agentsskillscross_referencepy" title="Permanent link">&para;</a></h3>
-<p>Rule-based correlation. Each <code>CorrelationRule</code> receives all <code>AgentResult</code> objects and returns <code>CrossReference</code> objects. Rules are registered in <code>CORRELATION_RULES</code>. The <code>CrossRefAgent</code> wraps this engine as a proper DAG node with <code>depends_on = ["brewmaster", "devenv", "pr_queue"]</code>.</p>
-<h2 id="data-flow">Data Flow<a class="headerlink" href="#data-flow" title="Permanent link">&para;</a></h2>
+<p><code>upstream</code> is <code>None</code> for agents with no dependencies, and <code>{agent_name: AgentResult}</code> for agents that declared <code>depends_on</code>.</p>
+<h3 id="servermanager">ServerManager<a class="headerlink" href="#servermanager" title="Permanent link">&para;</a></h3>
+<p><code>morning_agents/orchestrator/server_manager.py</code></p>
+<p>Starts MCP servers as child processes over stdio and shuts them down after the run. If several agents need the same server, it starts once and they share the session. Server definitions are in <code>SERVER_REGISTRY</code> in <code>config.py</code>.</p>
+<h3 id="persistence">Persistence<a class="headerlink" href="#persistence" title="Permanent link">&para;</a></h3>
+<p><code>morning_agents/persistence.py</code></p>
+<p>Saves and loads runs as JSON files in <code>runs/</code>, named <code>brief-YYYY-MM-DD-HHMMSS.json</code>.</p>
+<h3 id="cross-reference-rules">Cross-reference rules<a class="headerlink" href="#cross-reference-rules" title="Permanent link">&para;</a></h3>
+<p><code>morning_agents/skills/cross_reference.py</code></p>
+<p>Each <code>CorrelationRule</code> receives every <code>AgentResult</code> and returns <code>CrossReference</code> objects. Active rules are listed in <code>CORRELATION_RULES</code>. <code>CrossRefAgent</code> runs them as a DAG node with <code>depends_on = ["brewmaster", "devenv", "pr_queue"]</code>. The one rule that ships is described under <a href="../skills/#cross_referencepy">Skills</a>.</p>
+<h2 id="data-flow">Data flow<a class="headerlink" href="#data-flow" title="Permanent link">&para;</a></h2>
+<p>For an agent that calls Claude:</p>
 <div class="highlight"><pre><span></span><code>MCP tool call → raw result
   → parse_tool_result() → dict
-  → Claude (messages.create) → JSON string
-  → extract_json() → parsed dict
+  → Claude (messages.create) → text
+  → extract_json() → dict
   → Finding objects
   → AgentResult
-  → DAG executor collects all AgentResults
+</code></pre></div>
+<p>PR Queue parses GitHub's search reply with its own <code>parse_search_result()</code>. Cross-Reference calls neither MCP nor Claude.</p>
+<p>Then, for the run:</p>
+<div class="highlight"><pre><span></span><code>all AgentResults
   → CrossRefAgent correlates findings (depth 1)
-  → BriefingOutput (agent_results + cross_references + execution metadata)
+  → BriefingOutput (agent_results, cross_references, execution)
   → persist_briefing() → runs/brief-*.json
-  → stdout (JSON) + stderr (Rich)
+  → stderr (rendered briefing) and stdout (JSON)
 </code></pre></div>
 <h2 id="executionmeta">ExecutionMeta<a class="headerlink" href="#executionmeta" title="Permanent link">&para;</a></h2>
-<p>Every <code>BriefingOutput</code> now includes an <code>execution</code> field:</p>
+<p>Every <code>BriefingOutput</code> has an <code>execution</code> field that records how the run was ordered:</p>
 <div class="highlight"><pre><span></span><code><span class="p">{</span>
 <span class="w">  </span><span class="nt">"execution"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
 <span class="w">    </span><span class="nt">"stages"</span><span class="p">:</span><span class="w"> </span><span class="p">[[</span><span class="s2">"brewmaster"</span><span class="p">,</span><span class="w"> </span><span class="s2">"devenv"</span><span class="p">,</span><span class="w"> </span><span class="s2">"pr_queue"</span><span class="p">],</span><span class="w"> </span><span class="p">[</span><span class="s2">"cross_ref"</span><span class="p">]],</span>
@@ -1176,8 +1289,8 @@
 <span class="w">  </span><span class="p">}</span>
 <span class="p">}</span>
 </code></pre></div>
-<p>This makes the execution topology inspectable without needing to understand the source.</p>
-<h2 id="stdout-vs-stderr">Stdout vs Stderr<a class="headerlink" href="#stdout-vs-stderr" title="Permanent link">&para;</a></h2>
+<p><code>retries</code> is reserved. It is always empty today.</p>
+<h2 id="stdout-and-stderr">Stdout and stderr<a class="headerlink" href="#stdout-and-stderr" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
 <tr>
@@ -1189,13 +1302,13 @@
 <tbody>
 <tr>
 <td>stderr</td>
-<td>Rich rendering, progress</td>
-<td>Human-readable, doesn't pollute pipes</td>
+<td>The rendered briefing, printed once when the run finishes</td>
+<td>For reading; stays out of pipes</td>
 </tr>
 <tr>
 <td>stdout</td>
 <td><code>BriefingOutput</code> JSON</td>
-<td>Pipeable, scriptable</td>
+<td>For piping and scripts</td>
 </tr>
 </tbody>
 </table>
@@ -1229,6 +1342,46 @@
       
         <footer class="md-footer">
   
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../cli/" class="md-footer__link md-footer__link--prev" aria-label="Previous: CLI Reference">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                CLI Reference
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../agents/" class="md-footer__link md-footer__link--next" aria-label="Next: Agents">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Agents
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
   <div class="md-footer-meta md-typeset">
     <div class="md-footer-meta__inner md-grid">
       <div class="md-copyright">
@@ -1254,7 +1407,7 @@
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.tabs", "navigation.sections", "navigation.top", "content.code.copy"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.tabs", "navigation.sections", "navigation.top", "navigation.footer", "content.code.copy"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
       <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
