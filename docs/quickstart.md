@@ -29,45 +29,56 @@ brew install github-mcp-server
 
 ## 2. Set your secrets
 
+morning-agents needs `ANTHROPIC_API_KEY`, `GITHUB_TOKEN` and `GITHUB_USERNAME` in its environment. It does not read `.env` by itself.
+
 ```bash
 cp .env.example .env
-# fill in ANTHROPIC_API_KEY, GITHUB_TOKEN, GITHUB_USERNAME
+# edit .env and fill in the three values
 ```
 
-Or use 1Password with the included `op.env` file:
-
-```bash
-op run --env-file=op.env -- morning-agents
-```
+[Keys and Secrets](secrets.md) covers where to get each key, and how to use 1Password or another secret manager instead of a file.
 
 ---
 
-## 3. Install the CLI globally
+## 3. Run it
+
+Run from the repo folder, so the MCP servers in `mcp-servers/` can be found:
 
 ```bash
-uv tool install .
-```
-
-This adds `morning-agents` to your PATH. You only need to do this once. To update after pulling changes:
-
-```bash
-uv tool install . --reinstall
-```
-
----
-
-## 4. Run it
-
-```bash
-morning-agents
+uv run --env-file .env morning-agents
 ```
 
 Progress renders to your terminal. JSON output goes to stdout. Pipe or redirect as needed:
 
 ```bash
-morning-agents | jq '.summary'
-morning-agents > briefing.json
+uv run --env-file .env morning-agents | jq '.summary'
+uv run --env-file .env morning-agents > briefing.json
 ```
+
+If two agents report `401 invalid x-api-key`, see [When a key is rejected](secrets.md#when-a-key-is-rejected).
+
+---
+
+## 4. Optional: install the CLI globally
+
+```bash
+uv tool install .
+```
+
+This adds `morning-agents` to your PATH. You still run it from the repo folder, with the keys already in your shell:
+
+```bash
+set -a; source .env; set +a
+morning-agents
+```
+
+To update after pulling changes:
+
+```bash
+uv tool install . --reinstall
+```
+
+The examples below use the short `morning-agents` form. Without the global install, put `uv run --env-file .env` in front.
 
 ---
 

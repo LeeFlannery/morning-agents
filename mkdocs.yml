@@ -18,12 +18,14 @@ theme:
 nav:
   - Home: index.md
   - Quickstart: quickstart.md
+  - Keys and Secrets: secrets.md
   - Architecture: architecture.md
   - Agents: agents.md
   - Contracts: contracts.md
   - Skills: skills.md
   - CLI Reference: cli.md
   - Adding an Agent: adding-agents.md
+  - Evals: evals.md
 
 markdown_extensions:
   - pymdownx.highlight

@@ -72,8 +72,8 @@ Every run is persisted to `runs/` and viewable with the built-in subcommands:
 morning-agents history       # list recent runs
 morning-agents last          # replay most recent run
 morning-agents show <run-id> # show a specific run
-morning-agents eval          # run golden test suite against frozen fixtures
-morning-agents diff <run-id> # regression report vs. most recent run
+uv run morning-agents eval          # golden evals against frozen fixtures
+uv run morning-agents diff <run-id> # regression report vs. most recent run
 ```
 
 ---
@@ -93,24 +93,21 @@ brew install github-mcp-server
 uv tool install .
 ```
 
-**Secrets:**
+**Secrets:** morning-agents needs `ANTHROPIC_API_KEY`, `GITHUB_TOKEN` and `GITHUB_USERNAME` in its environment. It does not read `.env` by itself.
 
 ```bash
 cp .env.example .env
-# fill in ANTHROPIC_API_KEY, GITHUB_TOKEN, GITHUB_USERNAME
+# fill in the three values, then run from the repo folder:
+uv run --env-file .env morning-agents
 ```
 
-Or use 1Password with the included `op.env`:
+Or keep them in 1Password, with an `op.env` file of `op://vault/item/field` references that you write yourself:
 
 ```bash
-op run --env-file=op.env -- morning-agents
+op run --env-file=op.env -- uv run morning-agents
 ```
 
-Then run:
-
-```bash
-morning-agents
-```
+Where to get the keys, other secret managers, and what a 401 means: [Keys and Secrets](https://leeflannery.github.io/morning-agents/secrets/).
 
 Full setup in the [Quickstart](https://leeflannery.github.io/morning-agents/quickstart/).
 
@@ -119,26 +116,26 @@ Full setup in the [Quickstart](https://leeflannery.github.io/morning-agents/quic
 ## Tests
 
 ```bash
-uv run pytest evals/ -v
+uv run pytest -m "not golden and not live"   # free tests, no keys
+uv run pytest -m golden -s                   # golden evals, need ANTHROPIC_API_KEY
+uv run pytest -m live                        # need a Mac, the MCP servers and all keys
 ```
 
-**Unit tests (no secrets):** `test_persistence.py`, `test_cross_reference.py`, `test_time_context.py`, `test_dag_executor.py`, `test_regression.py`
-
-**Integration tests** (need `ANTHROPIC_API_KEY` + `GITHUB_TOKEN`): `test_brewmaster.py`, `test_devenv.py`, `test_pr_queue.py`
-
-**Golden tests** (need `ANTHROPIC_API_KEY`): freeze real tool outputs as fixtures and use an LLM judge (Haiku) to grade each agent's findings against semantic criteria. Run the full suite from the CLI:
+**Golden evals** replay frozen tool outputs through each agent and use an LLM judge (Haiku) to grade the findings against written criteria. An agent passes at 80%. You can also run them from the CLI:
 
 ```bash
-morning-agents eval
+uv run morning-agents eval
 ```
+
+Both the free tests and the golden evals run on every pull request. Details: [Evals](https://leeflannery.github.io/morning-agents/evals/).
 
 ## Regression Detection
 
 Compare two saved runs to detect output degradation:
 
 ```bash
-morning-agents diff <baseline-run-id>
-morning-agents diff <baseline-run-id> --run-b <current-run-id>
+uv run morning-agents diff <baseline-run-id>
+uv run morning-agents diff <baseline-run-id> --run-b <current-run-id>
 ```
 
 Flags agent failures, finding count drops, detail quality drops, and DAG stage changes. Exits non-zero if any critical regression is found.
