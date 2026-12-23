@@ -58,6 +58,22 @@ async def test_every_package_has_a_finding(agent_output, frozen_data):
     assert any(f.category == "doctor_warning" for f in agent_output.findings)
 
 
+# Start, middle and end of the list. Code sets these, so check them in code too.
+@pytest.mark.parametrize(
+    ("package", "jump", "severity"),
+    [
+        ("node", "major", "action_needed"),
+        ("imagemagick", "patch", "info"),
+        ("gh", "minor", "warning"),
+        ("raycast", "patch", "info"),
+    ],
+)
+async def test_sampled_packages_have_the_right_jump_and_severity(agent_output, package, jump, severity):
+    finding = next(f for f in agent_output.findings if f.metadata.get("tool_id") == package)
+    assert finding.metadata["version_jump"] == jump
+    assert finding.severity.value == severity
+
+
 async def test_golden_brewmaster_long(agent_output, criteria, frozen_data):
     assert agent_output.status.value == "success", agent_output.error
     verdict = await judge_agent_output(
