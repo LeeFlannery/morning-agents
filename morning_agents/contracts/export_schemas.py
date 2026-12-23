@@ -13,6 +13,7 @@ import json
 from pathlib import Path
 
 from pydantic import BaseModel
+from pydantic.json_schema import GenerateJsonSchema
 
 from morning_agents.contracts.models import (
     AgentResult,
@@ -45,9 +46,23 @@ SCHEMAS: dict[str, tuple[type[BaseModel], str]] = {
 }
 
 
+class OutputJsonSchema(GenerateJsonSchema):
+    """Mark every serialized field as required.
+
+    The CLI writes briefings with model_dump_json() and excludes nothing, so
+    fields with defaults (findings, metadata, summary, ...) are always present
+    in real output. Optional ones are present as null.
+    """
+
+    def field_is_required(self, field, total: bool) -> bool:
+        return not field.get("serialization_exclude")
+
+
 def build_schema(filename: str) -> dict:
     model, description = SCHEMAS[filename]
-    body = model.model_json_schema(mode="serialization")
+    body = model.model_json_schema(
+        mode="serialization", schema_generator=OutputJsonSchema
+    )
     body.pop("title", None)
     return {
         "$schema": "https://json-schema.org/draft/2020-12/schema",

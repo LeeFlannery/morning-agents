@@ -56,6 +56,7 @@
         "severity",
         "title",
         "detail",
+        "metadata",
         "timestamp"
       ],
       "title": "Finding",
@@ -190,7 +191,11 @@
     "status",
     "started_at",
     "completed_at",
-    "duration_ms"
+    "duration_ms",
+    "findings",
+    "summary",
+    "tool_calls",
+    "error"
   ],
   "type": "object"
 }

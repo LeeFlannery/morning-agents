@@ -55,6 +55,8 @@
     "severity",
     "title",
     "detail",
+    "source_findings",
+    "source_agents",
     "timestamp"
   ],
   "type": "object"
