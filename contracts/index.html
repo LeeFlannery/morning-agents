@@ -21,7 +21,7 @@
       
       
       <link rel="icon" href="../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.6">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -29,10 +29,10 @@
       
     
     
-      <link rel="stylesheet" href="../assets/stylesheets/main.484c7ddc.min.css">
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
       
         
-        <link rel="stylesheet" href="../assets/stylesheets/palette.ab4e12ef.min.css">
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
       
       
 
@@ -51,7 +51,7 @@
       
     
     
-    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -671,6 +671,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#json-schemas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        JSON Schemas
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -897,6 +908,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#json-schemas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        JSON Schemas
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -922,15 +944,15 @@
 <h2 id="enums">Enums<a class="headerlink" href="#enums" title="Permanent link">&para;</a></h2>
 <h3 id="severity"><code>Severity</code><a class="headerlink" href="#severity" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">Severity</span><span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="n">Enum</span><span class="p">):</span>
-    <span class="n">info</span> <span class="o">=</span> <span class="s2">&quot;info&quot;</span>
-    <span class="n">warning</span> <span class="o">=</span> <span class="s2">&quot;warning&quot;</span>
-    <span class="n">action_needed</span> <span class="o">=</span> <span class="s2">&quot;action_needed&quot;</span>
+    <span class="n">info</span> <span class="o">=</span> <span class="s2">"info"</span>
+    <span class="n">warning</span> <span class="o">=</span> <span class="s2">"warning"</span>
+    <span class="n">action_needed</span> <span class="o">=</span> <span class="s2">"action_needed"</span>
 </code></pre></div>
 <h3 id="agentstatus"><code>AgentStatus</code><a class="headerlink" href="#agentstatus" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">AgentStatus</span><span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="n">Enum</span><span class="p">):</span>
-    <span class="n">success</span> <span class="o">=</span> <span class="s2">&quot;success&quot;</span>
-    <span class="n">partial</span> <span class="o">=</span> <span class="s2">&quot;partial&quot;</span>
-    <span class="n">error</span> <span class="o">=</span> <span class="s2">&quot;error&quot;</span>
+    <span class="n">success</span> <span class="o">=</span> <span class="s2">"success"</span>
+    <span class="n">partial</span> <span class="o">=</span> <span class="s2">"partial"</span>
+    <span class="n">error</span> <span class="o">=</span> <span class="s2">"error"</span>
 </code></pre></div>
 <hr />
 <h2 id="core-models">Core Models<a class="headerlink" href="#core-models" title="Permanent link">&para;</a></h2>
@@ -1168,7 +1190,7 @@
 <p><strong><code>ToolCall</code></strong> records a single MCP tool or API call:</p>
 <div class="highlight"><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">ToolCall</span><span class="p">(</span><span class="n">BaseModel</span><span class="p">):</span>
     <span class="n">tool</span><span class="p">:</span> <span class="nb">str</span>         <span class="c1"># tool name</span>
-    <span class="n">server</span><span class="p">:</span> <span class="nb">str</span>       <span class="c1"># &quot;homebrew-mcp&quot;, &quot;anthropic&quot;, etc.</span>
+    <span class="n">server</span><span class="p">:</span> <span class="nb">str</span>       <span class="c1"># "homebrew-mcp", "anthropic", etc.</span>
     <span class="n">duration_ms</span><span class="p">:</span> <span class="nb">int</span>
     <span class="n">success</span><span class="p">:</span> <span class="nb">bool</span>
 </code></pre></div>
@@ -1186,6 +1208,40 @@
     <span class="n">by_severity</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span>
     <span class="n">mcp_servers_used</span><span class="p">:</span> <span class="nb">int</span>
 </code></pre></div>
+<hr />
+<h2 id="json-schemas">JSON Schemas<a class="headerlink" href="#json-schemas" title="Permanent link">&para;</a></h2>
+<p>The output contracts are published as JSON Schema (draft 2020-12), so other tools and coding agents can validate a briefing without reading the Python.</p>
+<table>
+<thead>
+<tr>
+<th>Schema</th>
+<th>Describes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="../schemas/briefing-output.schema.json"><code>briefing-output.schema.json</code></a></td>
+<td><code>BriefingOutput</code>, with all nested types</td>
+</tr>
+<tr>
+<td><a href="../schemas/agent-result.schema.json"><code>agent-result.schema.json</code></a></td>
+<td><code>AgentResult</code></td>
+</tr>
+<tr>
+<td><a href="../schemas/finding.schema.json"><code>finding.schema.json</code></a></td>
+<td><code>Finding</code></td>
+</tr>
+<tr>
+<td><a href="../schemas/cross-reference.schema.json"><code>cross-reference.schema.json</code></a></td>
+<td><code>CrossReference</code></td>
+</tr>
+</tbody>
+</table>
+<p>The files are generated from the Pydantic models. After changing <code>models.py</code>, regenerate them:</p>
+<div class="highlight"><pre><span></span><code>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>morning_agents.contracts.export_schemas
+</code></pre></div>
+<p><code>evals/test_schemas.py</code> fails if the published files drift from the models.</p>
+<p>The docs site also serves an <a href="../llms.txt"><code>llms.txt</code></a> index for coding agents.</p>
 
 
 
@@ -1241,10 +1297,10 @@
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.tabs", "navigation.sections", "navigation.top", "content.code.copy"], "search": "../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.tabs", "navigation.sections", "navigation.top", "content.code.copy"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
-      <script src="../assets/javascripts/bundle.79ae519e.min.js"></script>
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>

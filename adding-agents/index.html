@@ -19,7 +19,7 @@
       
       
       <link rel="icon" href="../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.6">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -27,10 +27,10 @@
       
     
     
-      <link rel="stylesheet" href="../assets/stylesheets/main.484c7ddc.min.css">
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
       
         
-        <link rel="stylesheet" href="../assets/stylesheets/palette.ab4e12ef.min.css">
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
       
       
 
@@ -49,7 +49,7 @@
       
     
     
-    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -826,29 +826,29 @@
 
 
 <span class="k">class</span><span class="w"> </span><span class="nc">MyAgent</span><span class="p">(</span><span class="n">BaseAgent</span><span class="p">):</span>
-    <span class="n">name</span> <span class="o">=</span> <span class="s2">&quot;my_agent&quot;</span>
-    <span class="n">display_name</span> <span class="o">=</span> <span class="s2">&quot;🔥 My Agent&quot;</span>
-    <span class="n">mcp_servers</span> <span class="o">=</span> <span class="p">[</span><span class="s2">&quot;some-mcp&quot;</span><span class="p">]</span>          <span class="c1"># must match SERVER_REGISTRY keys</span>
+    <span class="n">name</span> <span class="o">=</span> <span class="s2">"my_agent"</span>
+    <span class="n">display_name</span> <span class="o">=</span> <span class="s2">"🔥 My Agent"</span>
+    <span class="n">mcp_servers</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"some-mcp"</span><span class="p">]</span>          <span class="c1"># must match SERVER_REGISTRY keys</span>
     <span class="n">depends_on</span> <span class="o">=</span> <span class="p">[]</span>                     <span class="c1"># optional: list of agent names to wait for</span>
-    <span class="n">workspace_type</span> <span class="o">=</span> <span class="s2">&quot;none&quot;</span>             <span class="c1"># &quot;none&quot; | &quot;scratch&quot; | &quot;persistent&quot;</span>
+    <span class="n">workspace_type</span> <span class="o">=</span> <span class="s2">"none"</span>             <span class="c1"># "none" | "scratch" | "persistent"</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">get_system_prompt</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
         <span class="k">return</span> <span class="p">(</span>
-            <span class="s2">&quot;You are a specialist. &quot;</span>
-            <span class="s2">&quot;Always respond with valid JSON matching this shape:</span><span class="se">\n</span><span class="s2">&quot;</span>
-            <span class="s1">&#39;{&quot;findings&quot;: [{&quot;title&quot;: str, &quot;detail&quot;: str, &quot;severity&quot;: &quot;info&quot;|&quot;warning&quot;|&quot;action_needed&quot;}]}&#39;</span>
+            <span class="s2">"You are a specialist. "</span>
+            <span class="s2">"Always respond with valid JSON matching this shape:</span><span class="se">\n</span><span class="s2">"</span>
+            <span class="s1">'{"findings": [{"title": str, "detail": str, "severity": "info"|"warning"|"action_needed"}]}'</span>
         <span class="p">)</span>
 
     <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">run</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">sessions</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">ClientSession</span><span class="p">],</span> <span class="n">upstream</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">AgentResult</span><span class="p">:</span>
         <span class="n">started_at</span> <span class="o">=</span> <span class="n">datetime</span><span class="o">.</span><span class="n">now</span><span class="p">(</span><span class="n">tz</span><span class="o">=</span><span class="n">timezone</span><span class="o">.</span><span class="n">utc</span><span class="p">)</span>
-        <span class="n">session</span> <span class="o">=</span> <span class="n">sessions</span><span class="p">[</span><span class="s2">&quot;some-mcp&quot;</span><span class="p">]</span>
+        <span class="n">session</span> <span class="o">=</span> <span class="n">sessions</span><span class="p">[</span><span class="s2">"some-mcp"</span><span class="p">]</span>
         <span class="n">tool_calls</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">ToolCall</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
         <span class="n">findings</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Finding</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
 
         <span class="c1"># 1. Call MCP tools</span>
         <span class="k">with</span> <span class="n">ms_timer</span><span class="p">()</span> <span class="k">as</span> <span class="n">elapsed</span><span class="p">:</span>
-            <span class="n">result</span> <span class="o">=</span> <span class="k">await</span> <span class="n">call_tool</span><span class="p">(</span><span class="n">session</span><span class="p">,</span> <span class="s2">&quot;some_tool&quot;</span><span class="p">,</span> <span class="p">{})</span>
-        <span class="n">tool_calls</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">ToolCall</span><span class="p">(</span><span class="n">tool</span><span class="o">=</span><span class="s2">&quot;some_tool&quot;</span><span class="p">,</span> <span class="n">server</span><span class="o">=</span><span class="s2">&quot;some-mcp&quot;</span><span class="p">,</span> <span class="n">duration_ms</span><span class="o">=</span><span class="n">elapsed</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">success</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>
+            <span class="n">result</span> <span class="o">=</span> <span class="k">await</span> <span class="n">call_tool</span><span class="p">(</span><span class="n">session</span><span class="p">,</span> <span class="s2">"some_tool"</span><span class="p">,</span> <span class="p">{})</span>
+        <span class="n">tool_calls</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">ToolCall</span><span class="p">(</span><span class="n">tool</span><span class="o">=</span><span class="s2">"some_tool"</span><span class="p">,</span> <span class="n">server</span><span class="o">=</span><span class="s2">"some-mcp"</span><span class="p">,</span> <span class="n">duration_ms</span><span class="o">=</span><span class="n">elapsed</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">success</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>
 
         <span class="n">data</span> <span class="o">=</span> <span class="n">parse_tool_result</span><span class="p">(</span><span class="n">result</span><span class="p">)</span>
 
@@ -858,9 +858,9 @@
                 <span class="n">model</span><span class="o">=</span><span class="n">MODEL</span><span class="p">,</span>
                 <span class="n">max_tokens</span><span class="o">=</span><span class="mi">1024</span><span class="p">,</span>
                 <span class="n">system</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">get_system_prompt</span><span class="p">(),</span>
-                <span class="n">messages</span><span class="o">=</span><span class="p">[{</span><span class="s2">&quot;role&quot;</span><span class="p">:</span> <span class="s2">&quot;user&quot;</span><span class="p">,</span> <span class="s2">&quot;content&quot;</span><span class="p">:</span> <span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">data</span><span class="p">)}],</span>
+                <span class="n">messages</span><span class="o">=</span><span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">data</span><span class="p">)}],</span>
             <span class="p">)</span>
-        <span class="n">tool_calls</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">ToolCall</span><span class="p">(</span><span class="n">tool</span><span class="o">=</span><span class="s2">&quot;messages.create&quot;</span><span class="p">,</span> <span class="n">server</span><span class="o">=</span><span class="s2">&quot;anthropic&quot;</span><span class="p">,</span> <span class="n">duration_ms</span><span class="o">=</span><span class="n">elapsed</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">success</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>
+        <span class="n">tool_calls</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">ToolCall</span><span class="p">(</span><span class="n">tool</span><span class="o">=</span><span class="s2">"messages.create"</span><span class="p">,</span> <span class="n">server</span><span class="o">=</span><span class="s2">"anthropic"</span><span class="p">,</span> <span class="n">duration_ms</span><span class="o">=</span><span class="n">elapsed</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">success</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>
 
         <span class="c1"># 3. Parse findings</span>
         <span class="k">try</span><span class="p">:</span>
@@ -875,32 +875,32 @@
                 <span class="n">completed_at</span><span class="o">=</span><span class="n">completed_at</span><span class="p">,</span>
                 <span class="n">duration_ms</span><span class="o">=</span><span class="n">elapsed_ms</span><span class="p">(</span><span class="n">started_at</span><span class="p">,</span> <span class="n">completed_at</span><span class="p">),</span>
                 <span class="n">tool_calls</span><span class="o">=</span><span class="n">tool_calls</span><span class="p">,</span>
-                <span class="n">error</span><span class="o">=</span><span class="s2">&quot;Failed to parse Claude response&quot;</span><span class="p">,</span>
+                <span class="n">error</span><span class="o">=</span><span class="s2">"Failed to parse Claude response"</span><span class="p">,</span>
             <span class="p">)</span>
 
         <span class="n">now</span> <span class="o">=</span> <span class="n">datetime</span><span class="o">.</span><span class="n">now</span><span class="p">(</span><span class="n">tz</span><span class="o">=</span><span class="n">timezone</span><span class="o">.</span><span class="n">utc</span><span class="p">)</span>
 
-        <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">item</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">parsed</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;findings&quot;</span><span class="p">,</span> <span class="p">[]),</span> <span class="n">start</span><span class="o">=</span><span class="mi">1</span><span class="p">):</span>
+        <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">item</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">parsed</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"findings"</span><span class="p">,</span> <span class="p">[]),</span> <span class="n">start</span><span class="o">=</span><span class="mi">1</span><span class="p">):</span>
             <span class="n">findings</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">Finding</span><span class="p">(</span>
-                <span class="nb">id</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;my_agent-</span><span class="si">{</span><span class="n">i</span><span class="si">:</span><span class="s2">03d</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span>
+                <span class="nb">id</span><span class="o">=</span><span class="sa">f</span><span class="s2">"my_agent-</span><span class="si">{</span><span class="n">i</span><span class="si">:</span><span class="s2">03d</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
                 <span class="n">source_agent</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
-                <span class="n">category</span><span class="o">=</span><span class="s2">&quot;some_category&quot;</span><span class="p">,</span>
-                <span class="n">severity</span><span class="o">=</span><span class="n">Severity</span><span class="p">(</span><span class="n">item</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;severity&quot;</span><span class="p">,</span> <span class="s2">&quot;info&quot;</span><span class="p">)),</span>
-                <span class="n">title</span><span class="o">=</span><span class="n">item</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;title&quot;</span><span class="p">,</span> <span class="s2">&quot;?&quot;</span><span class="p">),</span>
-                <span class="n">detail</span><span class="o">=</span><span class="n">item</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;detail&quot;</span><span class="p">,</span> <span class="s2">&quot;&quot;</span><span class="p">),</span>
-                <span class="n">metadata</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;tool_id&quot;</span><span class="p">:</span> <span class="s2">&quot;my_tool_id&quot;</span><span class="p">},</span>   <span class="c1"># always include tool_id</span>
+                <span class="n">category</span><span class="o">=</span><span class="s2">"some_category"</span><span class="p">,</span>
+                <span class="n">severity</span><span class="o">=</span><span class="n">Severity</span><span class="p">(</span><span class="n">item</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"severity"</span><span class="p">,</span> <span class="s2">"info"</span><span class="p">)),</span>
+                <span class="n">title</span><span class="o">=</span><span class="n">item</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"title"</span><span class="p">,</span> <span class="s2">"?"</span><span class="p">),</span>
+                <span class="n">detail</span><span class="o">=</span><span class="n">item</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"detail"</span><span class="p">,</span> <span class="s2">""</span><span class="p">),</span>
+                <span class="n">metadata</span><span class="o">=</span><span class="p">{</span><span class="s2">"tool_id"</span><span class="p">:</span> <span class="s2">"my_tool_id"</span><span class="p">},</span>   <span class="c1"># always include tool_id</span>
                 <span class="n">timestamp</span><span class="o">=</span><span class="n">now</span><span class="p">,</span>
             <span class="p">))</span>
 
         <span class="k">if</span> <span class="ow">not</span> <span class="n">findings</span><span class="p">:</span>
             <span class="n">findings</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">Finding</span><span class="p">(</span>
-                <span class="nb">id</span><span class="o">=</span><span class="s2">&quot;my_agent-000&quot;</span><span class="p">,</span>
+                <span class="nb">id</span><span class="o">=</span><span class="s2">"my_agent-000"</span><span class="p">,</span>
                 <span class="n">source_agent</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
-                <span class="n">category</span><span class="o">=</span><span class="s2">&quot;all_clear&quot;</span><span class="p">,</span>
+                <span class="n">category</span><span class="o">=</span><span class="s2">"all_clear"</span><span class="p">,</span>
                 <span class="n">severity</span><span class="o">=</span><span class="n">Severity</span><span class="o">.</span><span class="n">info</span><span class="p">,</span>
-                <span class="n">title</span><span class="o">=</span><span class="s2">&quot;Everything looks good&quot;</span><span class="p">,</span>
-                <span class="n">detail</span><span class="o">=</span><span class="s2">&quot;No issues found.&quot;</span><span class="p">,</span>
-                <span class="n">metadata</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;tool_id&quot;</span><span class="p">:</span> <span class="s2">&quot;my_tool_id&quot;</span><span class="p">},</span>
+                <span class="n">title</span><span class="o">=</span><span class="s2">"Everything looks good"</span><span class="p">,</span>
+                <span class="n">detail</span><span class="o">=</span><span class="s2">"No issues found."</span><span class="p">,</span>
+                <span class="n">metadata</span><span class="o">=</span><span class="p">{</span><span class="s2">"tool_id"</span><span class="p">:</span> <span class="s2">"my_tool_id"</span><span class="p">},</span>
                 <span class="n">timestamp</span><span class="o">=</span><span class="n">now</span><span class="p">,</span>
             <span class="p">))</span>
 
@@ -921,9 +921,9 @@
 <p>In <code>morning_agents/config.py</code>, add to <code>SERVER_REGISTRY</code>:</p>
 <div class="highlight"><pre><span></span><code><span class="n">SERVER_REGISTRY</span> <span class="o">=</span> <span class="p">{</span>
     <span class="c1"># ... existing entries ...</span>
-    <span class="s2">&quot;some-mcp&quot;</span><span class="p">:</span> <span class="n">StdioServerParameters</span><span class="p">(</span>
-        <span class="n">command</span><span class="o">=</span><span class="s2">&quot;bun&quot;</span><span class="p">,</span>
-        <span class="n">args</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;run&quot;</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="vm">__file__</span><span class="p">)</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">parent</span> <span class="o">/</span> <span class="s2">&quot;mcp-servers&quot;</span> <span class="o">/</span> <span class="s2">&quot;some-mcp&quot;</span> <span class="o">/</span> <span class="s2">&quot;index.ts&quot;</span><span class="p">)],</span>
+    <span class="s2">"some-mcp"</span><span class="p">:</span> <span class="n">StdioServerParameters</span><span class="p">(</span>
+        <span class="n">command</span><span class="o">=</span><span class="s2">"bun"</span><span class="p">,</span>
+        <span class="n">args</span><span class="o">=</span><span class="p">[</span><span class="s2">"run"</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="vm">__file__</span><span class="p">)</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">parent</span> <span class="o">/</span> <span class="s2">"mcp-servers"</span> <span class="o">/</span> <span class="s2">"some-mcp"</span> <span class="o">/</span> <span class="s2">"index.ts"</span><span class="p">)],</span>
     <span class="p">),</span>
 <span class="p">}</span>
 </code></pre></div>
@@ -933,16 +933,16 @@
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">morning_agents.agents.my_agent</span><span class="w"> </span><span class="kn">import</span> <span class="n">MyAgent</span>
 
 <span class="n">_AGENTS</span> <span class="o">=</span> <span class="p">{</span>
-    <span class="s2">&quot;brewmaster&quot;</span><span class="p">:</span> <span class="n">BrewmasterAgent</span><span class="p">,</span>
-    <span class="s2">&quot;devenv&quot;</span><span class="p">:</span> <span class="n">DevEnvAgent</span><span class="p">,</span>
-    <span class="s2">&quot;pr_queue&quot;</span><span class="p">:</span> <span class="n">PRQueueAgent</span><span class="p">,</span>
-    <span class="s2">&quot;my_agent&quot;</span><span class="p">:</span> <span class="n">MyAgent</span><span class="p">,</span>    <span class="c1"># add this</span>
+    <span class="s2">"brewmaster"</span><span class="p">:</span> <span class="n">BrewmasterAgent</span><span class="p">,</span>
+    <span class="s2">"devenv"</span><span class="p">:</span> <span class="n">DevEnvAgent</span><span class="p">,</span>
+    <span class="s2">"pr_queue"</span><span class="p">:</span> <span class="n">PRQueueAgent</span><span class="p">,</span>
+    <span class="s2">"my_agent"</span><span class="p">:</span> <span class="n">MyAgent</span><span class="p">,</span>    <span class="c1"># add this</span>
 <span class="p">}</span>
 </code></pre></div>
 <hr />
 <h2 id="step-4-use-tool_id-consistently">Step 4: Use <code>tool_id</code> Consistently<a class="headerlink" href="#step-4-use-tool_id-consistently" title="Permanent link">&para;</a></h2>
 <p>The <code>tool_id</code> field in <code>Finding.metadata</code> is how cross-reference rules identify findings. Pick a stable, lowercase identifier and use it on every finding your agent emits.</p>
-<div class="highlight"><pre><span></span><code><span class="n">metadata</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;tool_id&quot;</span><span class="p">:</span> <span class="s2">&quot;my_tool_id&quot;</span><span class="p">,</span> <span class="o">...</span><span class="p">}</span>
+<div class="highlight"><pre><span></span><code><span class="n">metadata</span><span class="o">=</span><span class="p">{</span><span class="s2">"tool_id"</span><span class="p">:</span> <span class="s2">"my_tool_id"</span><span class="p">,</span> <span class="o">...</span><span class="p">}</span>
 </code></pre></div>
 <hr />
 <h2 id="step-5-write-evals">Step 5: Write Evals<a class="headerlink" href="#step-5-write-evals" title="Permanent link">&para;</a></h2>
@@ -1004,10 +1004,10 @@
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.tabs", "navigation.sections", "navigation.top", "content.code.copy"], "search": "../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.tabs", "navigation.sections", "navigation.top", "content.code.copy"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
-      <script src="../assets/javascripts/bundle.79ae519e.min.js"></script>
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>

@@ -21,7 +21,7 @@
       
       
       <link rel="icon" href="../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.6">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -29,10 +29,10 @@
       
     
     
-      <link rel="stylesheet" href="../assets/stylesheets/main.484c7ddc.min.css">
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
       
         
-        <link rel="stylesheet" href="../assets/stylesheets/palette.ab4e12ef.min.css">
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
       
       
 
@@ -51,7 +51,7 @@
       
     
     
-    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -1170,7 +1170,7 @@
 <p>Helpers for working with MCP tool results.</p>
 <h3 id="call_toolsession-tool_name-args-calltoolresult"><code>call_tool(session, tool_name, args) → CallToolResult</code><a class="headerlink" href="#call_toolsession-tool_name-args-calltoolresult" title="Permanent link">&para;</a></h3>
 <p>Calls an MCP tool and returns the raw result.</p>
-<div class="highlight"><pre><span></span><code><span class="n">result</span> <span class="o">=</span> <span class="k">await</span> <span class="n">call_tool</span><span class="p">(</span><span class="n">session</span><span class="p">,</span> <span class="s2">&quot;list_outdated_packages&quot;</span><span class="p">,</span> <span class="p">{})</span>
+<div class="highlight"><pre><span></span><code><span class="n">result</span> <span class="o">=</span> <span class="k">await</span> <span class="n">call_tool</span><span class="p">(</span><span class="n">session</span><span class="p">,</span> <span class="s2">"list_outdated_packages"</span><span class="p">,</span> <span class="p">{})</span>
 </code></pre></div>
 <h3 id="parse_tool_resultresult-dict-list-str"><code>parse_tool_result(result) → dict | list | str</code><a class="headerlink" href="#parse_tool_resultresult-dict-list-str" title="Permanent link">&para;</a></h3>
 <p>Extracts and parses the content from a <code>CallToolResult</code>. Handles JSON strings automatically.</p>
@@ -1181,9 +1181,9 @@
 <p>Version classification.</p>
 <h3 id="classifycurrent-latest-str"><code>classify(current, latest) → str</code><a class="headerlink" href="#classifycurrent-latest-str" title="Permanent link">&para;</a></h3>
 <p>Returns <code>"patch"</code>, <code>"minor"</code>, <code>"major"</code>, <code>"current"</code>, or <code>"unknown"</code> based on semver comparison.</p>
-<div class="highlight"><pre><span></span><code><span class="n">classify</span><span class="p">(</span><span class="s2">&quot;20.0.0&quot;</span><span class="p">,</span> <span class="s2">&quot;22.0.0&quot;</span><span class="p">)</span>  <span class="c1"># &quot;major&quot;</span>
-<span class="n">classify</span><span class="p">(</span><span class="s2">&quot;1.2.3&quot;</span><span class="p">,</span> <span class="s2">&quot;1.2.4&quot;</span><span class="p">)</span>    <span class="c1"># &quot;patch&quot;</span>
-<span class="n">classify</span><span class="p">(</span><span class="s2">&quot;1.2.3&quot;</span><span class="p">,</span> <span class="s2">&quot;1.2.3&quot;</span><span class="p">)</span>    <span class="c1"># &quot;current&quot;</span>
+<div class="highlight"><pre><span></span><code><span class="n">classify</span><span class="p">(</span><span class="s2">"20.0.0"</span><span class="p">,</span> <span class="s2">"22.0.0"</span><span class="p">)</span>  <span class="c1"># "major"</span>
+<span class="n">classify</span><span class="p">(</span><span class="s2">"1.2.3"</span><span class="p">,</span> <span class="s2">"1.2.4"</span><span class="p">)</span>    <span class="c1"># "patch"</span>
+<span class="n">classify</span><span class="p">(</span><span class="s2">"1.2.3"</span><span class="p">,</span> <span class="s2">"1.2.3"</span><span class="p">)</span>    <span class="c1"># "current"</span>
 </code></pre></div>
 <hr />
 <h2 id="severitypy"><code>severity.py</code><a class="headerlink" href="#severitypy" title="Permanent link">&para;</a></h2>
@@ -1227,9 +1227,9 @@
 <h2 id="time_contextpy"><code>time_context.py</code><a class="headerlink" href="#time_contextpy" title="Permanent link">&para;</a></h2>
 <h3 id="relative_timedt-str"><code>relative_time(dt) → str</code><a class="headerlink" href="#relative_timedt-str" title="Permanent link">&para;</a></h3>
 <p>Returns a human-friendly relative time string.</p>
-<div class="highlight"><pre><span></span><code><span class="n">relative_time</span><span class="p">(</span><span class="n">three_days_ago</span><span class="p">)</span>   <span class="c1"># &quot;3 days ago&quot;</span>
-<span class="n">relative_time</span><span class="p">(</span><span class="n">two_hours_ago</span><span class="p">)</span>    <span class="c1"># &quot;2 hours ago&quot;</span>
-<span class="n">relative_time</span><span class="p">(</span><span class="n">just_now</span><span class="p">)</span>         <span class="c1"># &quot;just now&quot;</span>
+<div class="highlight"><pre><span></span><code><span class="n">relative_time</span><span class="p">(</span><span class="n">three_days_ago</span><span class="p">)</span>   <span class="c1"># "3 days ago"</span>
+<span class="n">relative_time</span><span class="p">(</span><span class="n">two_hours_ago</span><span class="p">)</span>    <span class="c1"># "2 hours ago"</span>
+<span class="n">relative_time</span><span class="p">(</span><span class="n">just_now</span><span class="p">)</span>         <span class="c1"># "just now"</span>
 </code></pre></div>
 <hr />
 <h2 id="timingpy"><code>timing.py</code><a class="headerlink" href="#timingpy" title="Permanent link">&para;</a></h2>
@@ -1310,10 +1310,10 @@
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.tabs", "navigation.sections", "navigation.top", "content.code.copy"], "search": "../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.tabs", "navigation.sections", "navigation.top", "content.code.copy"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
-      <script src="../assets/javascripts/bundle.79ae519e.min.js"></script>
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>

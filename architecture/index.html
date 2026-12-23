@@ -21,7 +21,7 @@
       
       
       <link rel="icon" href="../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.6">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -29,10 +29,10 @@
       
     
     
-      <link rel="stylesheet" href="../assets/stylesheets/main.484c7ddc.min.css">
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
       
         
-        <link rel="stylesheet" href="../assets/stylesheets/palette.ab4e12ef.min.css">
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
       
       
 
@@ -51,7 +51,7 @@
       
     
     
-    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -1035,13 +1035,13 @@
 <h3 id="baseagent-morning_agentsagentsbasepy">BaseAgent (<code>morning_agents/agents/base.py</code>)<a class="headerlink" href="#baseagent-morning_agentsagentsbasepy" title="Permanent link">&para;</a></h3>
 <p>Abstract base class. Subclasses must define three class attributes:</p>
 <div class="highlight"><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">MyAgent</span><span class="p">(</span><span class="n">BaseAgent</span><span class="p">):</span>
-    <span class="n">name</span> <span class="o">=</span> <span class="s2">&quot;my_agent&quot;</span>                  <span class="c1"># unique key, used in depends_on</span>
-    <span class="n">display_name</span> <span class="o">=</span> <span class="s2">&quot;My Agent&quot;</span>          <span class="c1"># shown in terminal output</span>
-    <span class="n">mcp_servers</span> <span class="o">=</span> <span class="p">[</span><span class="s2">&quot;some-mcp&quot;</span><span class="p">]</span>         <span class="c1"># servers this agent needs</span>
+    <span class="n">name</span> <span class="o">=</span> <span class="s2">"my_agent"</span>                  <span class="c1"># unique key, used in depends_on</span>
+    <span class="n">display_name</span> <span class="o">=</span> <span class="s2">"My Agent"</span>          <span class="c1"># shown in terminal output</span>
+    <span class="n">mcp_servers</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"some-mcp"</span><span class="p">]</span>         <span class="c1"># servers this agent needs</span>
 
     <span class="c1"># Optional:</span>
-    <span class="n">depends_on</span> <span class="o">=</span> <span class="p">[</span><span class="s2">&quot;other_agent&quot;</span><span class="p">]</span>       <span class="c1"># upstream agents (default: [])</span>
-    <span class="n">workspace_type</span> <span class="o">=</span> <span class="s2">&quot;scratch&quot;</span>         <span class="c1"># &quot;none&quot; | &quot;scratch&quot; | &quot;persistent&quot;</span>
+    <span class="n">depends_on</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"other_agent"</span><span class="p">]</span>       <span class="c1"># upstream agents (default: [])</span>
+    <span class="n">workspace_type</span> <span class="o">=</span> <span class="s2">"scratch"</span>         <span class="c1"># "none" | "scratch" | "persistent"</span>
 
     <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">run</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span>
@@ -1072,15 +1072,15 @@
 <h2 id="executionmeta">ExecutionMeta<a class="headerlink" href="#executionmeta" title="Permanent link">&para;</a></h2>
 <p>Every <code>BriefingOutput</code> now includes an <code>execution</code> field:</p>
 <div class="highlight"><pre><span></span><code><span class="p">{</span>
-<span class="w">  </span><span class="nt">&quot;execution&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="nt">&quot;stages&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[[</span><span class="s2">&quot;brewmaster&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;devenv&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;pr_queue&quot;</span><span class="p">],</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;cross_ref&quot;</span><span class="p">]],</span>
-<span class="w">    </span><span class="nt">&quot;dependency_graph&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-<span class="w">      </span><span class="nt">&quot;brewmaster&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[],</span>
-<span class="w">      </span><span class="nt">&quot;devenv&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[],</span>
-<span class="w">      </span><span class="nt">&quot;pr_queue&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[],</span>
-<span class="w">      </span><span class="nt">&quot;cross_ref&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;brewmaster&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;devenv&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;pr_queue&quot;</span><span class="p">]</span>
+<span class="w">  </span><span class="nt">"execution"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"stages"</span><span class="p">:</span><span class="w"> </span><span class="p">[[</span><span class="s2">"brewmaster"</span><span class="p">,</span><span class="w"> </span><span class="s2">"devenv"</span><span class="p">,</span><span class="w"> </span><span class="s2">"pr_queue"</span><span class="p">],</span><span class="w"> </span><span class="p">[</span><span class="s2">"cross_ref"</span><span class="p">]],</span>
+<span class="w">    </span><span class="nt">"dependency_graph"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"brewmaster"</span><span class="p">:</span><span class="w"> </span><span class="p">[],</span>
+<span class="w">      </span><span class="nt">"devenv"</span><span class="p">:</span><span class="w"> </span><span class="p">[],</span>
+<span class="w">      </span><span class="nt">"pr_queue"</span><span class="p">:</span><span class="w"> </span><span class="p">[],</span>
+<span class="w">      </span><span class="nt">"cross_ref"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"brewmaster"</span><span class="p">,</span><span class="w"> </span><span class="s2">"devenv"</span><span class="p">,</span><span class="w"> </span><span class="s2">"pr_queue"</span><span class="p">]</span>
 <span class="w">    </span><span class="p">},</span>
-<span class="w">    </span><span class="nt">&quot;retries&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{}</span>
+<span class="w">    </span><span class="nt">"retries"</span><span class="p">:</span><span class="w"> </span><span class="p">{}</span>
 <span class="w">  </span><span class="p">}</span>
 <span class="p">}</span>
 </code></pre></div>
@@ -1162,10 +1162,10 @@
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.tabs", "navigation.sections", "navigation.top", "content.code.copy"], "search": "../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.tabs", "navigation.sections", "navigation.top", "content.code.copy"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
-      <script src="../assets/javascripts/bundle.79ae519e.min.js"></script>
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>
