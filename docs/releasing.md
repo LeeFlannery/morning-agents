@@ -4,11 +4,7 @@ A release is a pull request that sets the version, then a tag on its merge commi
 
 ## Version numbers
 
-Versions are plain `MAJOR.MINOR.PATCH`, such as `0.0.5`.
-
-- **0.0.x** may change anything.
-- **From 0.1.0**, a minor release may break the CLI, the `BriefingOutput` JSON or the saved-run format. A patch release only fixes bugs.
-- Breaking changes go under **Breaking** in `CHANGELOG.md`.
+The top of [`CHANGELOG.md`](https://github.com/LeeFlannery/morning-agents/blob/main/CHANGELOG.md) says what a minor and a patch release may change. Read it before you pick the next number.
 
 ## Where the version lives
 
@@ -44,7 +40,7 @@ uv run python scripts/bump_version.py minor   # 0.0.6 to 0.1.0
 uv run python scripts/bump_version.py 0.1.0   # an exact, newer version
 ```
 
-The command updates every copy, moves the `[Unreleased]` notes into a dated section, and updates the compare links. Read that section through, then check:
+The command updates every copy, moves the `[Unreleased]` notes into a dated section, and updates the compare links. If anything fails, it puts every file back as it was. Read that section through, then check:
 
 ```bash
 uv lock --check
@@ -73,5 +69,23 @@ git push origin "v$VERSION"
 `.github/workflows/release.yml` checks that the tag matches `pyproject.toml`, then publishes a GitHub Release with that version's changelog section.
 
 The release has no wheel or sdist. The wheel holds only the Python package, and the CLI also needs the MCP servers in `mcp-servers/`, so run it from a clone of the repo.
+
+### If the release workflow fails
+
+First check whether the release exists: `gh release view "v$VERSION"`. If it does, there is nothing to redo.
+
+If it does not, open the failed run under Actions and read the error:
+
+- **A temporary failure**, such as a GitHub or network error: re-run the failed job.
+- **The tag does not match `pyproject.toml`**: a re-run fails the same way. If the tag has the wrong name, push the correct one on the merge commit. If it is on the wrong commit, ship a new patch version.
+- **The workflow or the notes script is broken at that tag**: a re-run uses the same broken files. Fix them in a pull request, then either ship a new patch version or publish this one by hand:
+
+```bash
+git show "v$VERSION:CHANGELOG.md" > /tmp/changelog.md
+uv run python scripts/release_notes.py "$VERSION" /tmp/changelog.md > /tmp/notes.md
+gh release create "v$VERSION" --verify-tag --title "v$VERSION" --notes-file /tmp/notes.md
+```
+
+Read `/tmp/notes.md` before the last command.
 
 A published tag stays where it is. Fix a bad release with a new patch version.

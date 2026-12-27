@@ -5,6 +5,7 @@
     uv run python scripts/bump_version.py 0.1.0
 
 pyproject.toml holds the version. This updates the copies that cannot read it.
+If anything fails, it puts every file back as it was.
 It edits files only: it never commits, tags or pushes.
 """
 import argparse
@@ -12,11 +13,13 @@ import datetime
 import json
 import re
 import subprocess
+import sys
 import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PACKAGE_JSONS = ("mcp-servers/package.json", "dashboard/package.json")
+FILES = ("pyproject.toml", "uv.lock", *PACKAGE_JSONS, "CHANGELOG.md")
 UNRELEASED = "## [Unreleased]\n"
 REPO_URL = "https://github.com/LeeFlannery/morning-agents"
 
@@ -71,25 +74,36 @@ def start_entry(changelog: str, current: str, version: str, date: str) -> str:
     )
 
 
+def bump(change: str, root: Path = ROOT) -> str:
+    """Update every file, or none: any failure puts back what was there before."""
+    current = read_versions(root)["pyproject.toml"]
+    version = next_version(current, change)
+    before = {root / name: (root / name).read_bytes() for name in FILES}
+    try:
+        # Writes pyproject.toml and uv.lock. It can fail after changing the first.
+        subprocess.run(["uv", "version", version, "--no-sync"], cwd=root, check=True)
+        for name in PACKAGE_JSONS:
+            path = root / name
+            path.write_text(set_package_version(path.read_text(), version))
+        changelog = root / "CHANGELOG.md"
+        today = datetime.date.today().isoformat()
+        changelog.write_text(start_entry(changelog.read_text(), current, version, today))
+    except BaseException:  # Ctrl-C too
+        for path, content in before.items():
+            if path.read_bytes() != content:
+                path.write_bytes(content)
+        raise
+    return version
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Set the project version everywhere.")
     parser.add_argument("bump", help="patch, minor, or an exact version such as 0.1.0")
     args = parser.parse_args()
-
-    current = read_versions()["pyproject.toml"]
     try:
-        # Work out every edit first, so a bad input changes nothing.
-        version = next_version(current, args.bump)
-        edits = {ROOT / name: set_package_version((ROOT / name).read_text(), version) for name in PACKAGE_JSONS}
-        changelog = ROOT / "CHANGELOG.md"
-        edits[changelog] = start_entry(changelog.read_text(), current, version, datetime.date.today().isoformat())
-    except ValueError as error:
-        parser.error(str(error))
-
-    # Writes pyproject.toml and uv.lock.
-    subprocess.run(["uv", "version", version, "--no-sync"], cwd=ROOT, check=True)
-    for path, text in edits.items():
-        path.write_text(text)
+        version = bump(args.bump)
+    except (OSError, ValueError, subprocess.CalledProcessError) as error:
+        sys.exit(f"bump_version: {error}\nEvery file is as it was before this run.")
     print(f"Now finish the {version} entry in CHANGELOG.md. The tests fail while it is empty.")
 
 
