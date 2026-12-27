@@ -24,7 +24,7 @@ Run them from the repo folder.
 
 ## Golden evals
 
-A golden eval runs one real agent against frozen tool output, then asks a second model to grade the findings.
+A golden eval runs one real agent against frozen tool output, then asks a Claude judge to grade the findings.
 
 1. **Frozen fixtures.** Each folder in `evals/golden/` holds the tool output for one suite. `MockMCPSession` in `evals/mocks.py` replays it, so no MCP server runs.
 2. **The agent runs for real.** It calls Claude with the frozen data and builds `Finding` objects as usual.
