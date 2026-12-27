@@ -1,142 +1,77 @@
 # Morning Agents
 
-**Docs: [leeflannery.github.io/morning-agents](https://leeflannery.github.io/morning-agents/)**
+One command tells you what needs attention on your Mac before you start work. Three Claude agents check Homebrew, your dev tools and your GitHub pull requests at the same time, each through its own MCP server. A fourth, plain Python, compares their findings. Its one rule so far flags a Node upgrade when you have open PRs about Node. You get a terminal briefing and the same run as typed JSON.
 
-A CLI morning briefing for a developer on a Mac, built on Claude and MCP. Run it and three agents work in parallel, each backed by an MCP server, a fourth cross-references what they found, and you get a structured terminal briefing: Homebrew health, dev tool versions and GitHub PRs.
+```text
+─────────────────── Morning Briefing  2026-03-15 07:14 UTC  ·  4 agents  ·  4.0s ───────────────────
 
-Inspired by Julia Cameron's ["Morning Pages"](https://amzn.to/4d9HFNd) from *The Artist's Way*.
+  🍺 Brewmaster
+     ACTION  node: 20.11.0 → 22.0.0 (major)
+          Major version bump. Review changelog before upgrading.
 
-Python is the brains. TypeScript/Bun is the hands. Third-party Go binaries are welcome too. This is a work in progress. More agents are coming. Agents are Python, and the MCP servers they call can be written in any language.
+  🛠️  DevEnv
+     ACTION  Node.js: 20.11.0 → 22.0.0 (major)
+          Major version behind. Consider upgrading.
 
----
+  🔀 PR Queue
+     ACTION  acme/web#312: Bump node to v22
+          PR by sarah, opened 2 days ago. Review requested.
+     WARN    acme/api#298: Add Redis caching
+          PR by mike, opened 5 days ago. 12 files changed.
 
-## Architecture
+  🔗 Cross-Reference
+     WARN    Node.js upgrade may affect open PRs
+          Node upgrade detected (node: 20.11.0 → 22.0.0 (major), Node.js: 20.11.0 → 22.0.0 (major))
+and Node-related PRs are open (acme/web#312: Bump node to v22). Consider coordinating the upgrade
+with PR merges.
 
-A Python orchestrator spawns MCP servers as child processes over stdio. Agents declare dependencies on each other via `depends_on`. The orchestrator resolves the graph with `graphlib.TopologicalSorter` and runs each depth tier concurrently.
-
-```
-morning-agents (Python CLI)
-    └── Orchestrator
-            ├── ServerManager  ←→  stdio  ←→  homebrew-mcp (Bun/TS)
-            │                  ←→  stdio  ←→  devenv-mcp (Bun/TS)
-            │                  ←→  stdio  ←→  github-mcp-server (Go binary)
-            │
-            │  depth 0 (no deps, run concurrently)
-            ├── BrewmasterAgent  → Finding[]
-            ├── DevEnvAgent      → Finding[]
-            ├── PRQueueAgent     → Finding[]
-            │
-            │  depth 1 (waits for depth 0, receives upstream results)
-            └── CrossRefAgent    → Finding[]
+  5 findings  ·  3 action_needed  ·  2 warning
 ```
 
-At most 4 agents run at once. An agent that fails takes down only the agents that depend on it.
+*Example: [eval fixture](evals/golden/cross_ref/upstream_results.json) data with repo names changed, printed by the real renderer. Trimmed: the CLI repeats the cross-reference before the totals.*
 
-## Agents
+## Run it
 
-| Agent | MCP Server | What it checks | Depth |
-|---|---|---|---|
-| Brewmaster | `homebrew-mcp` (Bun/TS) | Outdated packages + `brew doctor` warnings | 0 |
-| DevEnv | `devenv-mcp` (Bun/TS) | Xcode, VSCode, Node, Python version freshness | 0 |
-| PR Queue | `github-mcp-server` (GitHub's Go binary) | PRs awaiting your review + your open PRs | 0 |
-| Cross-Reference | none | Correlates findings across depth-0 agents | 1 |
-
-## Dashboard
-
-A local web dashboard lets you browse and compare past briefing runs in your browser.
-
-```bash
-cd dashboard
-bun install
-bun dev
-```
-
-Open `http://localhost:5173`. The dashboard reads the `runs/` directory through a Vite dev-server plugin, so it works under `bun dev` only.
-
-It has a run history list, a detail page per run with agent cards and the dependency graph, and a side-by-side diff of any two runs.
-
----
-
-## Output
-
-The rendered briefing goes to stderr when the run finishes. JSON (`BriefingOutput`) goes to stdout, so it pipes.
-
-```bash
-morning-agents | jq '.summary'
-morning-agents > briefing.json
-```
-
-Every run is saved to `runs/` unless you pass `--no-persist`. A run ID is the file name without `.json`.
-
-```bash
-morning-agents history       # list recent runs
-morning-agents last          # show the most recent run again
-morning-agents show <run-id> # show one run
-```
-
----
-
-## Setup
-
-**Requirements:** macOS, Python 3.13+, uv, Bun, Homebrew, an Anthropic API key and a GitHub token
+You need macOS, Python 3.13+, [uv](https://docs.astral.sh/uv/), [Bun](https://bun.sh/), [Homebrew](https://brew.sh/), an Anthropic API key and a GitHub token.
 
 ```bash
 git clone https://github.com/LeeFlannery/morning-agents.git
 cd morning-agents
-
 uv sync
-cd mcp-servers && bun install && cd ..
+(cd mcp-servers && bun install)
 brew install github-mcp-server
-```
 
-**Secrets:** morning-agents needs `ANTHROPIC_API_KEY`, `GITHUB_TOKEN` and `GITHUB_USERNAME` in its environment. It does not read `.env` by itself.
-
-```bash
-cp .env.example .env
-# fill in the three values, then run from the repo folder:
+cp .env.example .env   # fill in the three values
 uv run --env-file .env morning-agents
 ```
 
-Or keep them in 1Password, with an `op.env` file of `op://vault/item/field` references that you write yourself:
+No GitHub token handy? Add `--agent brewmaster --agent devenv` and the Anthropic key is enough.
 
-```bash
-op run --env-file=op.env -- uv run morning-agents
+The briefing goes to stderr and the JSON to stdout, so `| jq '.summary'` works. The [Quickstart](https://leeflannery.github.io/morning-agents/quickstart/) covers a global install and troubleshooting. [Keys and Secret Managers](https://leeflannery.github.io/morning-agents/secrets/) covers 1Password, Keychain and others.
+
+## How it works
+
+```mermaid
+flowchart LR
+    brew["homebrew-mcp<br/>TypeScript on Bun"] <-->|stdio| B[Brewmaster]
+    dev["devenv-mcp<br/>TypeScript on Bun"] <-->|stdio| D[DevEnv]
+    gh["github-mcp-server<br/>GitHub's Go binary"] <-->|stdio| P[PR Queue]
+    B --> X[Cross-Reference]
+    D --> X
+    P --> X
 ```
 
-Where to get the keys, other secret managers, and what a 401 means: [Keys and Secret Managers](https://leeflannery.github.io/morning-agents/secrets/).
+Python is the brains, TypeScript is the hands. Each agent names its dependencies, and the orchestrator runs whatever is ready at the same time. No agent framework, just `asyncio` and `graphlib`.
 
-Full setup, including the optional global install, is in the [Quickstart](https://leeflannery.github.io/morning-agents/quickstart/). The examples above that start with a bare `morning-agents` assume that install; without it, type `uv run --env-file .env morning-agents`.
+## Worth reading the code for
 
----
+- **Code owns the facts.** Homebrew findings use the names and versions Homebrew reported, and the semver jump sets the severity. Claude writes the assessment and judges the jump only when versions aren't semver. If it skips a package, you still get the finding. ([Brewmaster](morning_agents/agents/brewmaster.py))
+- **Typed contracts.** Every run is one Pydantic `BriefingOutput`, also published as JSON Schema. A test fails if the two drift apart. ([Contracts](https://leeflannery.github.io/morning-agents/contracts/))
+- **Golden evals.** Real agents run on frozen tool output and a Claude judge grades the findings against written criteria. A suite needs 80% to pass, and they run on pull requests. ([Evals](https://leeflannery.github.io/morning-agents/evals/))
+- **Regression diff.** `uv run morning-agents diff <run-id>` compares a saved run with the latest and exits 1 when an agent that succeeded now fails. ([CLI](https://leeflannery.github.io/morning-agents/cli/#morning-agents-diff-run-id))
+- **Dashboard.** A local React app to browse saved runs, see their agent graphs and compare two. ([Setup](https://leeflannery.github.io/morning-agents/cli/#dashboard))
 
-## Tests
-
-```bash
-uv run pytest -m "not golden and not live"   # free tests, no keys
-uv run pytest -m golden -s                   # golden evals, need ANTHROPIC_API_KEY
-uv run pytest -m live                        # need a Mac, the MCP servers and all keys
-```
-
-**Golden evals** replay frozen tool outputs through each agent and use an LLM judge (Haiku) to grade the findings against written criteria. A suite passes at 80%. You can also run them from the CLI, which prints the judge's reasoning and always exits 0:
-
-```bash
-uv run morning-agents eval
-```
-
-Both the free tests and the golden evals run on every pull request. Pull requests from forks skip the golden evals, because forks get no secrets. Details: [Evals](https://leeflannery.github.io/morning-agents/evals/).
-
-## Regression detection
-
-Compare two saved runs:
-
-```bash
-uv run morning-agents diff <baseline-run-id>
-uv run morning-agents diff <baseline-run-id> --run-b <current-run-id>
-```
-
-An agent that succeeded before and now fails is a critical flag, and `diff` exits 1. It also warns when the finding count halves, when `action_needed` findings triple, when detail text gets much shorter, and when the DAG stages change.
-
----
+To write your own, start with [Adding an Agent](https://leeflannery.github.io/morning-agents/adding-agents/). The tests that need no keys run with `uv run pytest -m "not golden and not live"`. Everything else is in the [docs](https://leeflannery.github.io/morning-agents/). The name nods to Julia Cameron's ["Morning Pages"](https://amzn.to/4d9HFNd) from *The Artist's Way*.
 
 ## License
 
