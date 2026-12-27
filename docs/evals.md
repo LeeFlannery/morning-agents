@@ -83,6 +83,8 @@ This runs the four suites and prints each check with the judge's reasoning. It d
 | `tests` | the free tests | Runs on every pull request, including forks. |
 | `golden-evals` | the golden evals | Fails if `ANTHROPIC_API_KEY` is missing. Skipped on pull requests from forks, which get no secrets. |
 
+`golden-evals` calls Claude, so it passes without running the evals when a pull request changes only files they never use: `dashboard/`, `docs/`, `mcp-servers/`, `.claude/`, Markdown files in the repo root, `mkdocs.yml` and `.github/dependabot.yml`. Any other change runs them. The list is in the workflow's "See if the evals are needed" step.
+
 To make them a gate, add a branch protection rule for `main` that requires both checks. The secret setup is in [Keys and Secret Managers](secrets.md#in-github-actions).
 
 Live tests don't run in CI.

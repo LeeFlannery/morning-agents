@@ -32,13 +32,34 @@ jobs:
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2 # the merge commit and its parents, to list what changed
+      # The evals call Claude, so skip them when nothing they use has changed.
+      # Only the steps are skipped: this check is required, and a workflow
+      # skipped by a path filter would stay pending and block the merge.
+      - name: See if the evals are needed
+        id: scope
+        run: |
+          unrelated='^(dashboard|docs|mcp-servers|\.claude)/|^[^/]+\.md$|^mkdocs\.yml$|^\.github/dependabot\.yml$'
+          changed=$(git diff --no-renames --name-only HEAD^1 HEAD)
+          related=$(grep -vE "$unrelated" <<< "$changed" || true)
+          if [ -n "$changed" ] && [ -z "$related" ]; then
+            echo "::notice::Golden evals skipped: nothing they use has changed."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
       - name: Fail if the API key is missing
+        if: steps.scope.outputs.run == 'true'
         run: |
           if [ -z "$ANTHROPIC_API_KEY" ]; then
             echo "::error::ANTHROPIC_API_KEY is not set. Add it under Settings > Secrets and variables > Actions (and > Dependabot for Dependabot pull requests)."
             exit 1
           fi
       - uses: astral-sh/setup-uv@v5
+        if: steps.scope.outputs.run == 'true'
       - run: uv sync --locked
+        if: steps.scope.outputs.run == 'true'
       - name: Run the golden evals with the LLM judge
+        if: steps.scope.outputs.run == 'true'
         run: uv run pytest -m golden -s -o log_cli=true -o log_cli_level=INFO
