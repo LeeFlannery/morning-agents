@@ -1,6 +1,6 @@
 [project]
 name = "morning-agents"
-version = "0.1.0"
+version = "0.0.5"
 description = "Morning briefing agents for dev environment health, PRs, and day ahead"
 requires-python = ">=3.13"
 license = "Apache-2.0"

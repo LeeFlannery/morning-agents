@@ -1,9 +1,10 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { version } from "../package.json";
 
 const server = new McpServer({
   name: "devenv-mcp",
-  version: "0.1.0",
+  version,
 });
 
 const ENV = { ...process.env, PATH: "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin" };
@@ -21,7 +22,7 @@ async function spawnCmd(cmd: string, args: string[]): Promise<{ stdout: string; 
 async function fetchJson<T>(url: string): Promise<T | null> {
   try {
     const res = await fetch(url, {
-      headers: { "User-Agent": "morning-agents/0.1.0" },
+      headers: { "User-Agent": `morning-agents/${version}` },
       signal: AbortSignal.timeout(8000),
     });
     if (!res.ok) return null;

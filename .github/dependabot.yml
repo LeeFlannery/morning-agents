@@ -1,0 +1,9 @@
+version: 2
+updates:
+  # The default npm ecosystem cannot update bun.lock, so use bun explicitly.
+  - package-ecosystem: "bun"
+    directories:
+      - "/mcp-servers"
+      - "/dashboard"
+    schedule:
+      interval: "weekly"

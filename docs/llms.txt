@@ -21,6 +21,7 @@ Key facts:
 - [CLI Reference](https://raw.githubusercontent.com/LeeFlannery/morning-agents/main/docs/cli.md): commands, options, the `runs/` directory and the dashboard
 - [Adding an Agent](https://raw.githubusercontent.com/LeeFlannery/morning-agents/main/docs/adding-agents.md): the five steps to write, register and evaluate a new agent
 - [Evals](https://raw.githubusercontent.com/LeeFlannery/morning-agents/main/docs/evals.md): free tests, golden evals with the LLM judge, the CI checks, and comparing runs
+- [Releasing](https://raw.githubusercontent.com/LeeFlannery/morning-agents/main/docs/releasing.md): the version number, the bump command, and how to tag and publish a release
 
 ## JSON Schemas
 
