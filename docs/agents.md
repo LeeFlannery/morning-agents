@@ -47,7 +47,7 @@ There is always one finding per tool, built from the versions the tool reported,
 
 Things to know about the server:
 
-- It looks for tools on a fixed PATH: `/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin`. Node or Python installed through nvm, pyenv, asdf or mise is reported as not installed, or as the system copy. `homebrew-mcp` uses the same PATH.
+- It looks for tools on a fixed PATH: `/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin`. Node or Python installed through nvm, pyenv, asdf or mise is reported as not installed, or as the system copy. `homebrew-mcp` uses your own PATH first, because `brew doctor` reports on it.
 - It looks up latest versions online, from xcodereleases.com, the GitHub API, nodejs.org and endoflife.date, with an 8 second timeout each.
 - For Node, "latest" is the latest LTS.
 
