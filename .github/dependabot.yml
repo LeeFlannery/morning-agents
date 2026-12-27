@@ -7,3 +7,8 @@ updates:
       - "/dashboard"
     schedule:
       interval: "weekly"
+    # One pull request for everything, instead of one per package.
+    groups:
+      javascript:
+        patterns:
+          - "*"
