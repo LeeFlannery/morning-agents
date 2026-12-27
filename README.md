@@ -1,34 +1,34 @@
 # Morning Agents
 
-One command tells you what needs attention on your Mac before you start work. Three Claude agents check Homebrew, your dev tools and your GitHub pull requests at the same time, each through its own MCP server. A fourth agent, plain Python, links related findings, such as a Node upgrade and the PR that bumps Node. You get a briefing in the terminal and the same run as typed JSON.
+One command tells you what needs attention on your Mac before you start work. Three Claude agents check Homebrew, your dev tools and your GitHub pull requests at the same time, each through its own MCP server. A fourth, plain Python, compares their findings. Its one rule so far flags a Node upgrade when you have open PRs about Node. You get a terminal briefing and the same run as typed JSON.
 
 ```text
-$ morning-agents --quiet
-
-─────── Morning Briefing  2026-03-15 07:14 UTC  ·  4 agents  ·  4.0s ───────
+─────────────────── Morning Briefing  2026-03-15 07:14 UTC  ·  4 agents  ·  4.0s ───────────────────
 
   🍺 Brewmaster
      ACTION  node: 20.11.0 → 22.0.0 (major)
+          Major version bump. Review changelog before upgrading.
 
   🛠️  DevEnv
      ACTION  Node.js: 20.11.0 → 22.0.0 (major)
+          Major version behind. Consider upgrading.
 
   🔀 PR Queue
      ACTION  acme/web#312: Bump node to v22
+          PR by sarah, opened 2 days ago. Review requested.
      WARN    acme/api#298: Add Redis caching
+          PR by mike, opened 5 days ago. 12 files changed.
 
   🔗 Cross-Reference
      WARN    Node.js upgrade may affect open PRs
-
-  🔗 Cross-References
-   ⚠️  Node.js upgrade may affect open PRs
+          Node upgrade detected (node: 20.11.0 → 22.0.0 (major), Node.js: 20.11.0 → 22.0.0 (major))
+and Node-related PRs are open (acme/web#312: Bump node to v22). Consider coordinating the upgrade
+with PR merges.
 
   5 findings  ·  3 action_needed  ·  2 warning
 ```
 
-*Example only: sample data from the repo's [eval fixtures](evals/golden/cross_ref/upstream_results.json), with repo names changed, printed by the real renderer. Without `--quiet`, each finding also gets a line or two of detail.*
-
-The name nods to Julia Cameron's ["Morning Pages"](https://amzn.to/4d9HFNd) from *The Artist's Way*.
+*Example: [eval fixture](evals/golden/cross_ref/upstream_results.json) data with repo names changed, printed by the real renderer. Trimmed: the CLI repeats the cross-reference before the totals.*
 
 ## Run it
 
@@ -61,17 +61,17 @@ flowchart LR
     P --> X
 ```
 
-Python is the brains, TypeScript is the hands. Each agent names the agents it depends on, and the orchestrator sorts that graph and runs everything that is ready at once. There is no agent framework: the orchestrator is plain `asyncio` and `graphlib`.
+Python is the brains, TypeScript is the hands. Each agent names its dependencies, and the orchestrator runs whatever is ready at the same time. No agent framework, just `asyncio` and `graphlib`.
 
 ## Worth reading the code for
 
-- **Code owns the facts.** Homebrew findings are built from the names and versions Homebrew reported, and semver sets the severity. Claude writes the assessment. If it skips a package, you still get the finding. ([Brewmaster](morning_agents/agents/brewmaster.py))
+- **Code owns the facts.** Homebrew findings use the names and versions Homebrew reported, and the semver jump sets the severity. Claude writes the assessment and judges the jump only when versions aren't semver. If it skips a package, you still get the finding. ([Brewmaster](morning_agents/agents/brewmaster.py))
 - **Typed contracts.** Every run is one Pydantic `BriefingOutput`, also published as JSON Schema. A test fails if the two drift apart. ([Contracts](https://leeflannery.github.io/morning-agents/contracts/))
-- **Golden evals.** Real agents run on frozen tool output and a second Claude model grades the findings against written criteria. A suite needs 80% to pass, and they run on pull requests. ([Evals](https://leeflannery.github.io/morning-agents/evals/))
-- **Regression diff.** `uv run morning-agents diff <run-id>` compares a saved run with the latest one and exits 1 when an agent that used to succeed now fails. ([CLI](https://leeflannery.github.io/morning-agents/cli/#morning-agents-diff-run-id))
-- **Dashboard.** A local React app to browse saved runs, see each run's agent graph and compare two side by side. ([Setup](https://leeflannery.github.io/morning-agents/cli/#dashboard))
+- **Golden evals.** Real agents run on frozen tool output and a Claude judge grades the findings against written criteria. A suite needs 80% to pass, and they run on pull requests. ([Evals](https://leeflannery.github.io/morning-agents/evals/))
+- **Regression diff.** `uv run morning-agents diff <run-id>` compares a saved run with the latest and exits 1 when an agent that succeeded now fails. ([CLI](https://leeflannery.github.io/morning-agents/cli/#morning-agents-diff-run-id))
+- **Dashboard.** A local React app to browse saved runs, see their agent graphs and compare two. ([Setup](https://leeflannery.github.io/morning-agents/cli/#dashboard))
 
-To write your own, start with [Adding an Agent](https://leeflannery.github.io/morning-agents/adding-agents/). The tests that need no keys run with `uv run pytest -m "not golden and not live"`. Everything else is in the [docs](https://leeflannery.github.io/morning-agents/).
+To write your own, start with [Adding an Agent](https://leeflannery.github.io/morning-agents/adding-agents/). The tests that need no keys run with `uv run pytest -m "not golden and not live"`. Everything else is in the [docs](https://leeflannery.github.io/morning-agents/). The name nods to Julia Cameron's ["Morning Pages"](https://amzn.to/4d9HFNd) from *The Artist's Way*.
 
 ## License
 
