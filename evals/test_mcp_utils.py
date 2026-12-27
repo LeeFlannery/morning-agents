@@ -1,0 +1,39 @@
+"""Unit tests for morning_agents.skills.mcp_utils.extract_json. No API calls."""
+from __future__ import annotations
+
+import json
+
+import pytest
+
+from morning_agents.skills.mcp_utils import extract_json
+
+PAYLOAD = {"findings": [{"package": "node", "jump": "major"}], "doctor_warnings": []}
+BODY = json.dumps(PAYLOAD, indent=2)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        BODY,
+        f"```json\n{BODY}\n```",
+        f"```json\n{BODY}\n```\n\nNote: node is a major jump, so review it first.",
+        f"Here is the assessment:\n\n{BODY}",
+        f"Here you go:\n```json\n{BODY}\n```\nLet me know if you want more detail.",
+    ],
+)
+def test_extract_json_ignores_fences_and_prose(text: str) -> None:
+    assert extract_json(text) == PAYLOAD
+
+
+def test_extract_json_accepts_a_list() -> None:
+    assert extract_json('Result: [1, 2, 3] done') == [1, 2, 3]
+
+
+def test_extract_json_rejects_cut_off_json() -> None:
+    with pytest.raises(json.JSONDecodeError):
+        extract_json(BODY[: len(BODY) // 2])
+
+
+def test_extract_json_rejects_plain_text() -> None:
+    with pytest.raises(json.JSONDecodeError):
+        extract_json("I could not check Homebrew today.")

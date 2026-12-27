@@ -1,0 +1,206 @@
+/* Paper, ink and one blue, shared with portfolio.leeflannery.com.
+   Light is paper with ink text. Dark is ink with paper text. */
+
+[data-md-color-scheme="default"] {
+  --ma-paper: #fbfaf6;
+  --ma-ink: #16140f;
+  --ma-soft: #4c473f;
+  --ma-line: #dcd7ca;
+  --ma-blue: #1b3bd4;
+  --ma-tint: #e6eafb;
+  --ma-code-bg: #f1eee6;
+
+  --md-default-bg-color: var(--ma-paper);
+  --md-default-fg-color: var(--ma-ink);
+  --md-default-fg-color--light: var(--ma-soft);
+  --md-default-fg-color--lighter: #8a8478;
+  --md-default-fg-color--lightest: var(--ma-line);
+  --md-typeset-color: var(--ma-ink);
+  --md-typeset-a-color: var(--ma-blue);
+  --md-accent-fg-color: #0f2590;
+  --md-accent-fg-color--transparent: var(--ma-tint);
+  --md-primary-fg-color: var(--ma-ink);
+  --md-primary-fg-color--light: var(--ma-soft);
+  --md-primary-fg-color--dark: var(--ma-ink);
+  --md-primary-bg-color: var(--ma-paper);
+  --md-primary-bg-color--light: #c9c4b8;
+  --md-code-bg-color: var(--ma-code-bg);
+  --md-code-fg-color: #2a2720;
+  --md-code-hl-keyword-color: #1b3bd4;
+  --md-code-hl-string-color: #1f6b3a;
+  --md-code-hl-comment-color: #6f695d;
+  --md-code-hl-number-color: #a13a14;
+  --md-code-hl-function-color: #6a2fa0;
+  --md-code-hl-constant-color: #6a2fa0;
+  --md-typeset-table-color: var(--ma-line);
+  --md-typeset-table-color--light: #f3f0e8;
+  --md-footer-bg-color: var(--ma-ink);
+  --md-footer-bg-color--dark: #0c0b08;
+  --md-typeset-kbd-color: var(--ma-code-bg);
+}
+
+[data-md-color-scheme="slate"] {
+  --ma-paper: #131210;
+  --ma-ink: #ece9e1;
+  --ma-soft: #b3aea3;
+  --ma-line: #34322d;
+  --ma-blue: #9cadff;
+  --ma-tint: #1d2347;
+  --ma-code-bg: #1c1b18;
+
+  --md-default-bg-color: var(--ma-paper);
+  --md-default-fg-color: var(--ma-ink);
+  --md-default-fg-color--light: var(--ma-soft);
+  --md-default-fg-color--lighter: #807b70;
+  --md-default-fg-color--lightest: var(--ma-line);
+  --md-typeset-color: var(--ma-ink);
+  --md-typeset-a-color: var(--ma-blue);
+  --md-accent-fg-color: #c3cdff;
+  --md-accent-fg-color--transparent: var(--ma-tint);
+  --md-primary-fg-color: #0c0b09;
+  --md-primary-fg-color--light: #34322d;
+  --md-primary-fg-color--dark: #0c0b09;
+  --md-primary-bg-color: #ece9e1;
+  --md-primary-bg-color--light: #8f8a7e;
+  --md-code-bg-color: var(--ma-code-bg);
+  --md-code-fg-color: #dedbd2;
+  --md-code-hl-keyword-color: #9cadff;
+  --md-code-hl-string-color: #8fd0a2;
+  --md-code-hl-comment-color: #8f8a7e;
+  --md-code-hl-number-color: #f0a47c;
+  --md-code-hl-function-color: #cfa8f0;
+  --md-code-hl-constant-color: #cfa8f0;
+  --md-typeset-table-color: var(--ma-line);
+  --md-typeset-table-color--light: #1a1916;
+  --md-footer-bg-color: #0c0b09;
+  --md-footer-bg-color--dark: #080706;
+}
+
+/* Header and tabs: one flat bar with a hairline under it */
+.md-header {
+  box-shadow: none;
+  border-bottom: 1px solid rgb(255 255 255 / 12%);
+}
+.md-tabs {
+  border-bottom: 1px solid rgb(255 255 255 / 12%);
+}
+.md-header__title {
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.md-search__form {
+  border-radius: 4px;
+}
+
+/* Headings */
+.md-typeset h1,
+.md-typeset h2,
+.md-typeset h3 {
+  color: var(--ma-ink);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.md-typeset h1 {
+  font-size: 2.4em;
+  line-height: 1.1;
+  margin-bottom: 0.7em;
+}
+.md-typeset h2 {
+  margin-top: 2.2em;
+  padding-top: 1.1em;
+  border-top: 1px solid var(--ma-line);
+}
+.md-typeset h3 code,
+.md-typeset h2 code {
+  font-weight: 600;
+  background: none;
+  padding: 0;
+}
+
+/* Links */
+.md-typeset a {
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--ma-blue) 35%, transparent);
+  text-underline-offset: 0.18em;
+}
+.md-typeset a:hover {
+  text-decoration-color: currentcolor;
+}
+.md-typeset .headerlink,
+.md-typeset .md-button {
+  text-decoration: none;
+}
+.md-nav__link--active,
+.md-nav__item .md-nav__link--active {
+  color: var(--ma-blue);
+  font-weight: 700;
+}
+
+/* Buttons */
+.md-typeset .md-button {
+  border: 1.5px solid var(--ma-ink);
+  border-radius: 4px;
+  color: var(--ma-ink);
+  font-weight: 700;
+  margin: 0 0.4em 0.5em 0;
+  padding: 0.5em 1.1em;
+}
+.md-typeset .md-button--primary {
+  background: var(--ma-blue);
+  border-color: var(--ma-blue);
+  color: var(--ma-paper);
+}
+.md-typeset .md-button:hover,
+.md-typeset .md-button:focus {
+  background: var(--ma-ink);
+  border-color: var(--ma-ink);
+  color: var(--ma-paper);
+}
+
+/* Tables */
+.md-typeset table:not([class]) {
+  border: 1px solid var(--ma-line);
+  border-radius: 4px;
+  box-shadow: none;
+  font-size: 0.74rem;
+}
+.md-typeset table:not([class]) th {
+  background: var(--md-typeset-table-color--light);
+  color: var(--ma-soft);
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.md-typeset table:not([class]) td {
+  border-top: 1px solid var(--ma-line);
+}
+
+/* Code */
+.md-typeset code {
+  border-radius: 3px;
+}
+.md-typeset pre > code {
+  border: 1px solid var(--ma-line);
+  border-radius: 4px;
+}
+.md-typeset :not(pre) > code {
+  border: 1px solid var(--ma-line);
+  padding: 0.05em 0.35em;
+}
+.md-typeset h2 :not(pre) > code,
+.md-typeset h3 :not(pre) > code {
+  border: 0;
+}
+
+/* The home page diagram and other plain-text blocks */
+.md-typeset .language-text pre > code {
+  border-left: 3px solid var(--ma-blue);
+  line-height: 1.5;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ma-blue);
+  outline-offset: 2px;
+}

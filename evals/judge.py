@@ -7,9 +7,38 @@ from dataclasses import dataclass, field
 import anthropic
 
 from morning_agents.config import JUDGE_MODEL
-from morning_agents.skills.mcp_utils import strip_fences
 
 _client = anthropic.AsyncAnthropic()
+
+
+# Limit on each JSON block in the judge prompt. The judge must see everything
+# it grades: at 3000 characters it never saw Brewmaster's last finding. A
+# block over the limit raises instead of being cut silently.
+MAX_PROMPT_CHARS = 150_000
+
+
+def _block(label: str, value: object) -> str:
+    text = json.dumps(value, indent=2, default=str)
+    if len(text) > MAX_PROMPT_CHARS:
+        raise ValueError(
+            f"{label} is {len(text)} characters, over the judge's {MAX_PROMPT_CHARS} limit. "
+            "Shrink the fixture or raise MAX_PROMPT_CHARS; the judge is never shown a cut-off list."
+        )
+    return text
+
+
+VERDICT_TOOL = {
+    "name": "record_verdict",
+    "description": "Record whether the agent's findings meet the criterion.",
+    "input_schema": {
+        "type": "object",
+        "properties": {
+            "passed": {"type": "boolean"},
+            "reasoning": {"type": "string", "description": "Short step-by-step explanation."},
+        },
+        "required": ["passed", "reasoning"],
+    },
+}
 
 
 @dataclass
@@ -40,7 +69,9 @@ async def judge_agent_output(
         prompt = _build_judge_prompt(agent_name, findings, check, frozen_input)
         response = await _client.messages.create(
             model=JUDGE_MODEL,
-            max_tokens=500,
+            max_tokens=1024,
+            tools=[VERDICT_TOOL],
+            tool_choice={"type": "tool", "name": VERDICT_TOOL["name"]},
             messages=[{"role": "user", "content": prompt}],
         )
         return _parse_judge_response(check["id"], response)
@@ -67,12 +98,12 @@ def _build_judge_prompt(
 
 The agent received this input data:
 <input>
-{json.dumps(frozen_input, indent=2, default=str)[:3000]}
+{_block("The frozen input", frozen_input)}
 </input>
 
 The agent produced these findings:
 <findings>
-{json.dumps(findings, indent=2, default=str)[:3000]}
+{_block("The findings list", findings)}
 </findings>
 
 Evaluate this specific criterion:
@@ -88,22 +119,24 @@ Think step by step:
 2. Check whether the finding(s) meet the expected criteria
 3. State your conclusion
 
-Respond with ONLY this JSON (no markdown fences, no text outside):
-{{"passed": true_or_false, "reasoning": "your step-by-step explanation"}}"""
+Record your verdict with the record_verdict tool."""
 
 
 def _parse_judge_response(check_id: str, response: anthropic.types.Message) -> CheckResult:
-    text = strip_fences(response.content[0].text)
-    try:
-        data = json.loads(text)
-        return CheckResult(
-            check_id=check_id,
-            passed=bool(data.get("passed", False)),
-            reasoning=data.get("reasoning", "No reasoning provided"),
-        )
-    except json.JSONDecodeError:
-        return CheckResult(
-            check_id=check_id,
-            passed=False,
-            reasoning=f"Judge returned unparseable response: {text[:200]}",
-        )
+    """Read the verdict from the forced tool call.
+
+    The API returns the tool input as a parsed object, so quotes or prose in
+    the judge's reasoning can't break the verdict the way hand-written JSON can.
+    """
+    for block in response.content:
+        if block.type == "tool_use" and isinstance(block.input, dict) and "passed" in block.input:
+            return CheckResult(
+                check_id=check_id,
+                passed=bool(block.input["passed"]),
+                reasoning=str(block.input.get("reasoning", "No reasoning provided")),
+            )
+    return CheckResult(
+        check_id=check_id,
+        passed=False,
+        reasoning=f"Judge returned no verdict (stop_reason={response.stop_reason})",
+    )

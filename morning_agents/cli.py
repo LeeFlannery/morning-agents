@@ -173,6 +173,7 @@ async def _run_eval() -> None:
     import json
     import yaml
     from pathlib import Path
+    from evals.coverage import missing_packages
     from evals.mocks import MockMCPSession, load_upstream_fixture
     from evals.judge import judge_agent_output
     from morning_agents.orchestrator.resources import ResourceContext
@@ -191,6 +192,14 @@ async def _run_eval() -> None:
         agent = _AGENTS[agent_name](resources=ctx)
         result = await agent.run(sessions=sessions, upstream=upstream_arg)
         result.compute_summary()
+        if result.status == AgentStatus.error:
+            console.print(f"  [bold]{display}[/bold]\n    [red]❌ agent error: {result.error}[/red]\n")
+            return len(criteria["checks"]), 0
+        if "list_outdated" in frozen_input:
+            missing = missing_packages(frozen_input["list_outdated"], result)
+            if missing:
+                console.print(f"  [bold]{display}[/bold]\n    [red]❌ no finding for: {', '.join(missing)}[/red]\n")
+                return len(criteria["checks"]), 0
         verdict = await judge_agent_output(
             agent_name=agent_name,
             findings=[f.model_dump() for f in result.findings],
@@ -211,6 +220,10 @@ async def _run_eval() -> None:
     doctor = json.loads((GOLDEN / "brewmaster/doctor_warnings.json").read_text())
     brew_data = {"list_outdated": outdated["output"], "get_doctor_status": doctor["output"]}
 
+    long_outdated = json.loads((GOLDEN / "brewmaster_long/outdated_packages.json").read_text())
+    long_doctor = json.loads((GOLDEN / "brewmaster_long/doctor_warnings.json").read_text())
+    brew_long_data = {"list_outdated": long_outdated["output"], "get_doctor_status": long_doctor["output"]}
+
     devenv_data = json.loads((GOLDEN / "devenv/tool_versions.json").read_text())
 
     pr_raw = json.loads((GOLDEN / "pr_queue/search_results.json").read_text())
@@ -218,6 +231,7 @@ async def _run_eval() -> None:
 
     depth0_results = await asyncio.gather(
         _run_suite("🍺 Brewmaster", "brewmaster", {"homebrew-mcp": MockMCPSession(brew_data)}, None, GOLDEN / "brewmaster/criteria.yaml", brew_data),
+        _run_suite("🍺 Brewmaster, long list", "brewmaster", {"homebrew-mcp": MockMCPSession(brew_long_data)}, None, GOLDEN / "brewmaster_long/criteria.yaml", brew_long_data),
         _run_suite("🛠️  DevEnv", "devenv", {"devenv-mcp": MockMCPSession(devenv_data)}, None, GOLDEN / "devenv/criteria.yaml", devenv_data),
         _run_suite("🔀 PR Queue", "pr_queue", {"github-mcp": MockMCPSession(pr_data)}, None, GOLDEN / "pr_queue/criteria.yaml", pr_data),
     )

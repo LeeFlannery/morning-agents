@@ -3,6 +3,8 @@ name = "morning-agents"
 version = "0.1.0"
 description = "Morning briefing agents for dev environment health, PRs, and day ahead"
 requires-python = ">=3.13"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
 dependencies = [
     "anthropic",
     "mcp",
@@ -27,6 +29,10 @@ packages = ["morning_agents"]
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 testpaths = ["evals"]
+markers = [
+    "golden: golden evals scored by the LLM judge (needs ANTHROPIC_API_KEY)",
+    "live: needs real MCP servers and API keys on a Mac",
+]
 
 [dependency-groups]
 dev = [

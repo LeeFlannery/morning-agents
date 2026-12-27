@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://leeflannery.github.io/morning-agents/schemas/finding.schema.json",
+  "title": "Finding",
+  "description": "A single piece of intel produced by an agent.",
+  "$defs": {
+    "Severity": {
+      "enum": [
+        "info",
+        "warning",
+        "action_needed"
+      ],
+      "title": "Severity",
+      "type": "string"
+    }
+  },
+  "properties": {
+    "id": {
+      "title": "Id",
+      "type": "string"
+    },
+    "source_agent": {
+      "title": "Source Agent",
+      "type": "string"
+    },
+    "category": {
+      "title": "Category",
+      "type": "string"
+    },
+    "severity": {
+      "$ref": "#/$defs/Severity"
+    },
+    "title": {
+      "title": "Title",
+      "type": "string"
+    },
+    "detail": {
+      "title": "Detail",
+      "type": "string"
+    },
+    "metadata": {
+      "additionalProperties": true,
+      "title": "Metadata",
+      "type": "object"
+    },
+    "timestamp": {
+      "format": "date-time",
+      "title": "Timestamp",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "source_agent",
+    "category",
+    "severity",
+    "title",
+    "detail",
+    "metadata",
+    "timestamp"
+  ],
+  "type": "object"
+}

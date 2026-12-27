@@ -1,0 +1,42 @@
+agent: brewmaster
+description: "Brewmaster reports every package in a long outdated list (47 packages) with the right severity"
+
+# Every-package coverage is checked in plain Python by evals/coverage.py.
+# The judge checks a sample from the start, middle and end of the list.
+checks:
+  - id: "first-package-major"
+    description: "node 1.3.0 → 2.0.0 is the first package in the list. It is a major version bump and should be action_needed severity"
+    expected:
+      severity: "action_needed"
+      version_jump: "major"
+    finding_match:
+      metadata_tool_id: "node"
+
+  - id: "middle-package-patch"
+    description: "imagemagick 2.3.4 → 2.3.5 is in the middle of the list. It is a patch bump and should be info severity"
+    expected:
+      severity: "info"
+      version_jump: "patch"
+    finding_match:
+      metadata_tool_id: "imagemagick"
+
+  - id: "middle-package-minor"
+    description: "gh 3.4.5 → 3.6.0 is in the middle of the list. It is a minor bump and should be warning severity"
+    expected:
+      severity: "warning"
+      version_jump: "minor"
+    finding_match:
+      metadata_tool_id: "gh"
+
+  - id: "last-package-present"
+    description: "raycast 5.5.1 → 5.5.2 is the last package in the list, a cask. It must have its own finding, with info severity for a patch bump"
+    expected:
+      severity: "info"
+      finding_mentions: ["raycast"]
+    finding_match:
+      metadata_tool_id: "raycast"
+
+  - id: "doctor-warning-present"
+    description: "The brew doctor warning about deprecated or disabled formulae should appear as a finding, after the package findings"
+    expected:
+      finding_mentions: ["deprecated", "doctor"]

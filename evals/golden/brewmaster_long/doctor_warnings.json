@@ -1,0 +1,9 @@
+{
+  "tool": "get_doctor_status",
+  "output": {
+    "healthy": false,
+    "warnings": [
+      "Warning: Some installed formulae are deprecated or disabled.\nYou should find replacements for the following formulae:\n  pipx-legacy"
+    ]
+  }
+}
