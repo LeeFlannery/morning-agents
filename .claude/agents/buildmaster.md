@@ -88,7 +88,8 @@ Write a commit message that is genuinely great — not generic:
 ### STEP 9: ADD EVERYTHING AND PUSH
 - Stage all changes: `git add -A`
 - Commit with the crafted message
-- Push to the current branch's upstream remote
+- Never commit on or push to `main`. If `main` is checked out, create a branch from `origin/main` before committing and carry the changes over
+- Push the current branch to `origin`, then open a pull request against `main` if there is none. Do not merge it unless asked
 - Confirm the push succeeded and report the branch name and remote
 
 ---

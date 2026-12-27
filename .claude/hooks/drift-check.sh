@@ -11,8 +11,8 @@ case "$file_path" in
     echo "Pydantic contracts changed: the Zod mirror in dashboard/src/schemas.ts must stay in sync. Update it now, or confirm the schema shape did not change." >&2
     exit 2
     ;;
-  */morning_agents/config.py)
-    echo "config.py changed: if VERSION was bumped, update the badge in dashboard/src/components/Shell.tsx to match." >&2
+  */pyproject.toml)
+    echo "pyproject.toml changed: if you edited the version, use scripts/bump_version.py instead so every copy stays in sync." >&2
     exit 2
     ;;
 esac
