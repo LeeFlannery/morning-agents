@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { version } from "../../package.json";
 
 export function Shell({ children }: { children: React.ReactNode }) {
   return (
@@ -31,7 +32,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
               border: "1px solid var(--color-border)",
             }}
           >
-            v0.1.002
+            v{version}
           </span>
         </Link>
 
