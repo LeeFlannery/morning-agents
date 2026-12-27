@@ -7,8 +7,12 @@ updates:
       - "/dashboard"
     schedule:
       interval: "weekly"
-    # One pull request for everything, instead of one per package.
+    # One pull request for all minor and patch updates. A major version gets
+    # its own, so a breaking one can't hold up the rest.
     groups:
       javascript:
         patterns:
           - "*"
+        update-types:
+          - "minor"
+          - "patch"
