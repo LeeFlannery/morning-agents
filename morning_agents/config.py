@@ -1,4 +1,5 @@
 import os
+from importlib.metadata import version
 
 from mcp import StdioServerParameters
 
@@ -25,7 +26,7 @@ GITHUB_MCP = StdioServerParameters(
 MODEL = "claude-sonnet-4-6"
 HAIKU = "claude-haiku-4-5-20251001"
 JUDGE_MODEL = HAIKU
-VERSION = "0.1.002"
+VERSION = version("morning-agents")  # set in pyproject.toml
 MAX_CONCURRENT_API_CALLS = 4
 
 SERVER_REGISTRY: dict[str, StdioServerParameters] = {

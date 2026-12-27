@@ -1,0 +1,90 @@
+"""Set the project version everywhere and start its changelog entry.
+
+    uv run python scripts/bump_version.py patch
+    uv run python scripts/bump_version.py minor
+    uv run python scripts/bump_version.py 0.1.0
+
+pyproject.toml holds the version. This updates the copies that cannot read it.
+It edits files only: it never commits, tags or pushes.
+"""
+import argparse
+import datetime
+import json
+import re
+import subprocess
+import tomllib
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+PACKAGE_JSONS = ("mcp-servers/package.json", "dashboard/package.json")
+UNRELEASED = "## Unreleased\n"
+
+
+def parse(version: str) -> tuple[int, ...]:
+    if not re.fullmatch(r"(0|[1-9][0-9]*)(\.(0|[1-9][0-9]*)){2}", version):
+        raise ValueError(f"{version!r} is not a plain X.Y.Z version")
+    return tuple(int(part) for part in version.split("."))
+
+
+def next_version(current: str, bump: str) -> str:
+    major, minor, patch = parse(current)
+    if bump == "patch":
+        return f"{major}.{minor}.{patch + 1}"
+    if bump == "minor":
+        return f"{major}.{minor + 1}.0"
+    if parse(bump) <= (major, minor, patch):
+        raise ValueError(f"{bump} is not newer than {current}")
+    return bump
+
+
+def read_versions(root: Path = ROOT) -> dict[str, str]:
+    """Every file that records the version, and the version it records."""
+    lock = tomllib.loads((root / "uv.lock").read_text())
+    versions = {
+        "pyproject.toml": tomllib.loads((root / "pyproject.toml").read_text())["project"]["version"],
+        "uv.lock": next(p["version"] for p in lock["package"] if p["name"] == "morning-agents"),
+    }
+    for name in PACKAGE_JSONS:
+        versions[name] = json.loads((root / name).read_text())["version"]
+    return versions
+
+
+def set_package_version(text: str, version: str) -> str:
+    """Change only the version line, so the rest of the file keeps its formatting."""
+    text, count = re.subn(r'^(  "version": ")[^"]*"', rf'\g<1>{version}"', text, count=1, flags=re.M)
+    if not count:
+        raise ValueError("no version line in package.json")
+    return text
+
+
+def start_entry(changelog: str, version: str, date: str) -> str:
+    """Move what is under Unreleased into a new entry, leaving Unreleased empty."""
+    if changelog.count(UNRELEASED) != 1:
+        raise ValueError("CHANGELOG.md needs exactly one '## Unreleased' heading")
+    return changelog.replace(UNRELEASED, f"{UNRELEASED}\n## {version} - {date}\n")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Set the project version everywhere.")
+    parser.add_argument("bump", help="patch, minor, or an exact version such as 0.1.0")
+    args = parser.parse_args()
+
+    current = read_versions()["pyproject.toml"]
+    try:
+        # Work out every edit first, so a bad input changes nothing.
+        version = next_version(current, args.bump)
+        edits = {ROOT / name: set_package_version((ROOT / name).read_text(), version) for name in PACKAGE_JSONS}
+        changelog = ROOT / "CHANGELOG.md"
+        edits[changelog] = start_entry(changelog.read_text(), version, datetime.date.today().isoformat())
+    except ValueError as error:
+        parser.error(str(error))
+
+    # Writes pyproject.toml and uv.lock.
+    subprocess.run(["uv", "version", version, "--no-sync"], cwd=ROOT, check=True)
+    for path, text in edits.items():
+        path.write_text(text)
+    print(f"Now finish the {version} entry in CHANGELOG.md. The tests fail while it is empty.")
+
+
+if __name__ == "__main__":
+    main()

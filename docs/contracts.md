@@ -80,7 +80,7 @@ The top-level output of a run. Everything else is nested in it.
 
 | Field | Type | Description |
 |---|---|---|
-| `version` | `str` | `VERSION` from `config.py` |
+| `version` | `str` | `VERSION` from `config.py`, the project version |
 | `briefing_id` | `str` | e.g. `"brief-2026-03-23-091500"` |
 | `generated_at` | `AwareDatetime` | UTC timestamp |
 | `duration_ms` | `int` | Total wall time |

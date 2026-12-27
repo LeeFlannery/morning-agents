@@ -49,6 +49,7 @@ nav:
   - Build on it:
       - Adding an Agent: adding-agents.md
       - Evals: evals.md
+      - Releasing: releasing.md
 
 markdown_extensions:
   - pymdownx.highlight

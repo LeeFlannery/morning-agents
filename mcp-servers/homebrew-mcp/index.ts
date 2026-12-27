@@ -1,10 +1,11 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
+import { version } from "../package.json";
 
 const server = new McpServer({
   name: "homebrew-mcp",
-  version: "0.1.0",
+  version,
 });
 
 async function brewExec(args: string[]): Promise<{ stdout: string; stderr: string }> {
