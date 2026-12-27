@@ -1277,7 +1277,7 @@
 <tr>
 <td><code>status</code></td>
 <td><code>AgentStatus</code></td>
-<td><code>success</code>, <code>partial</code> or <code>error</code></td>
+<td><code>success</code>, <code>error</code>, or <code>partial</code> when an agent it depends on failed and it ran on the rest</td>
 </tr>
 <tr>
 <td><code>started_at</code></td>
@@ -1312,7 +1312,7 @@
 <tr>
 <td><code>error</code></td>
 <td><code>Optional[str]</code></td>
-<td>Error message when status is <code>error</code></td>
+<td>Error message when status is <code>error</code>; what was missing when it is <code>partial</code></td>
 </tr>
 </tbody>
 </table>
@@ -1440,6 +1440,7 @@
 <div class="highlight"><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">BriefingSummary</span><span class="p">(</span><span class="n">BaseModel</span><span class="p">):</span>
     <span class="n">agents_run</span><span class="p">:</span> <span class="nb">int</span>
     <span class="n">agents_succeeded</span><span class="p">:</span> <span class="nb">int</span>
+    <span class="n">agents_partial</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>
     <span class="n">agents_failed</span><span class="p">:</span> <span class="nb">int</span>
     <span class="n">total_findings</span><span class="p">:</span> <span class="nb">int</span>
     <span class="n">by_severity</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span>

@@ -1042,7 +1042,7 @@
 <li><code>get_doctor_status</code>: <code>brew doctor</code> warnings</li>
 </ul>
 <p>The packages go to Claude in batches of 20 for a short assessment of each, so a long list can't overrun the reply limit. Each finding is built from Homebrew's own name and versions, and <code>semver.classify()</code> decides the jump. Claude supplies the <code>detail</code> text, and the jump only when the versions aren't semver. A package Claude skips is still reported.</p>
-<p>If <code>list_outdated</code> returns an error, the agent reports an error, not an all-clear.</p>
+<p>If <code>list_outdated</code> returns an error, the agent reports an error, not an all-clear. The all-clear also needs <code>brew doctor</code> to report a healthy system.</p>
 <p>Finding metadata:</p>
 <table>
 <thead>
@@ -1092,7 +1092,7 @@
 <li><code>check_node_version</code></li>
 <li><code>check_python_version</code></li>
 </ul>
-<p>Claude writes the findings. Where a tool reported its versions, the finding uses those, not the ones in Claude's reply, and <code>semver.classify()</code> decides the jump. When a tool can't report a latest version, the finding says <code>unknown</code> and has the category <code>version_unknown</code>.</p>
+<p>There is always one finding per tool, built from the versions the tool reported, and <code>semver.classify()</code> decides the jump. Claude supplies the <code>detail</code> text, and the jump only when the versions aren't semver. A tool Claude skips is still reported. When a tool can't report a latest version, the finding says <code>unknown</code> and has the category <code>version_unknown</code>.</p>
 <p>Things to know about the server:</p>
 <ul>
 <li>It looks for tools on a fixed PATH: <code>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</code>. Node or Python installed through nvm, pyenv, asdf or mise is reported as not installed, or as the system copy. <code>homebrew-mcp</code> uses the same PATH.</li>
@@ -1148,7 +1148,7 @@
 </ul>
 <p><code>&lt;user&gt;</code> is <code>GITHUB_USERNAME</code>.</p>
 <p>If a search fails, for example because GitHub rejects the token, the agent reports an error with GitHub's message. Only a search that succeeds with no results is an all-clear, and then Claude is not called.</p>
-<p>Timestamps get a relative form such as <code>"3 days ago"</code> from <code>time_context.relative_time()</code> before the pull requests go to Claude, which sets the priority of each.</p>
+<p>Timestamps get a relative form such as <code>"3 days ago"</code> from <code>time_context.relative_time()</code> before the pull requests go to Claude, which sets the priority of each and writes the <code>detail</code>. Every pull request GitHub returned gets a finding, even one Claude skips, and its repo, number, title and link come from GitHub. Claude is told it has no CI results, review comments or diffs, because the agent does not fetch them.</p>
 <p>Finding metadata:</p>
 <table>
 <thead>
@@ -1165,6 +1165,10 @@
 <tr>
 <td><code>pr_id</code></td>
 <td>Pull request number</td>
+</tr>
+<tr>
+<td><code>pr_title</code></td>
+<td>Pull request title, without the repo</td>
 </tr>
 <tr>
 <td><code>repo</code></td>
@@ -1188,7 +1192,8 @@
 <li><strong>Display name:</strong> <code>🔗 Cross-Reference</code></li>
 <li><strong>Depends on:</strong> <code>brewmaster</code>, <code>devenv</code>, <code>pr_queue</code></li>
 </ul>
-<p>Runs after the other three and receives their results as <code>upstream</code>. It applies the rules in <code>skills/cross_reference.py</code>. The one rule today links a Node upgrade finding to open pull requests with Node in the title.</p>
+<p>Runs after the other three and receives their results as <code>upstream</code>. It applies the rules in <code>skills/cross_reference.py</code>. The one rule today links a Node upgrade finding to open pull requests that name Node, npm or nvm in the title.</p>
+<p>If some of the three failed, it runs on the rest and its status is <code>partial</code>. If all of them failed, it is skipped and its status is <code>error</code>.</p>
 <p>It is plain Python: no Claude call and no MCP tools. Its findings have <code>category = "cross_reference"</code> and carry no <code>tool_id</code>.</p>
 <p>Finding metadata:</p>
 <table>

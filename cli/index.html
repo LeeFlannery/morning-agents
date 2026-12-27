@@ -1217,7 +1217,7 @@ morning-agents<span class="w"> </span>--json<span class="w"> </span><span class=
 <div class="highlight"><pre><span></span><code>morning-agents<span class="w"> </span>show<span class="w"> </span>brief-2026-03-23-091500
 </code></pre></div>
 <h2 id="morning-agents-eval"><code>morning-agents eval</code><a class="headerlink" href="#morning-agents-eval" title="Permanent link">&para;</a></h2>
-<p>Run the five golden eval suites: each agent against frozen fixtures, with Brewmaster twice, graded by the LLM judge. Needs <code>ANTHROPIC_API_KEY</code>.</p>
+<p>Run the golden eval suites: Brewmaster, DevEnv and PR Queue on frozen fixtures, graded by the LLM judge, plus Brewmaster on a long package list. Needs <code>ANTHROPIC_API_KEY</code>.</p>
 <div class="highlight"><pre><span></span><code>uv<span class="w"> </span>run<span class="w"> </span>--env-file<span class="w"> </span>.env<span class="w"> </span>morning-agents<span class="w"> </span><span class="nb">eval</span>
 </code></pre></div>
 <p>It always exits <code>0</code>. To gate on the result, use <code>pytest -m golden</code>. See <a href="../evals/">Evals</a>.</p>

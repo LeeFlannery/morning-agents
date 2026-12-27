@@ -125,6 +125,11 @@
           "title": "Agents Succeeded",
           "type": "integer"
         },
+        "agents_partial": {
+          "default": 0,
+          "title": "Agents Partial",
+          "type": "integer"
+        },
         "agents_failed": {
           "title": "Agents Failed",
           "type": "integer"
@@ -148,6 +153,7 @@
       "required": [
         "agents_run",
         "agents_succeeded",
+        "agents_partial",
         "agents_failed",
         "total_findings",
         "by_severity",

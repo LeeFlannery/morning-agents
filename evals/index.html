@@ -1074,31 +1074,63 @@
 </code></pre></div>
 <p>Run them from the repo folder.</p>
 <h2 id="golden-evals">Golden evals<a class="headerlink" href="#golden-evals" title="Permanent link">&para;</a></h2>
-<p>A golden eval runs one real agent against frozen tool output, then asks a Claude judge to grade the findings.</p>
+<p>A golden eval runs one real agent against frozen tool output, then asks a Claude judge to grade what Claude wrote.</p>
+<p>The agents' code decides the facts: versions, jumps, severities, which pull requests are yours. Those need no judge, so <code>evals/test_frozen_facts.py</code> checks them for free on the same fixtures, with a Claude reply that says nothing. The judge grades only the advice.</p>
 <ol>
 <li><strong>Frozen fixtures.</strong> Each folder in <code>evals/golden/</code> holds the tool output for one suite. <code>MockMCPSession</code> in <code>evals/mocks.py</code> replays it, so no MCP server runs.</li>
 <li><strong>The agent runs for real.</strong> It calls Claude with the frozen data and builds <code>Finding</code> objects as usual.</li>
 <li><strong>The judge grades it.</strong> <code>evals/judge.py</code> sends the input, the findings and one criterion at a time to the judge model (<code>JUDGE_MODEL</code> in <code>config.py</code>, currently Claude Haiku 4.5). The judge records <code>passed</code> and its reasoning through a forced tool call.</li>
-<li><strong>The score gates.</strong> A suite passes when at least 80% of its checks pass.</li>
+<li><strong>Every check has to pass.</strong> A failed check goes to the judge twice more, and is overturned only if both disagree with the first verdict.</li>
 </ol>
-<p>There are five suites with 21 checks between them: <code>brewmaster</code>, <code>brewmaster_long</code>, <code>devenv</code>, <code>pr_queue</code> and <code>cross_ref</code>. <code>brewmaster_long</code> is a list of 47 outdated packages. Besides its judged checks, its test file checks in plain Python that every package got a finding and that four sampled packages have the right jump and severity.</p>
-<p>The PR Queue suite puts <code>GITHUB_USERNAME</code> in the prompt. Its fixture was written for the username <code>lee</code>, which is what CI sets.</p>
+<table>
+<thead>
+<tr>
+<th>Suite</th>
+<th>Checks</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>brewmaster</code></td>
+<td>4 judged</td>
+</tr>
+<tr>
+<td><code>devenv</code></td>
+<td>3 judged</td>
+</tr>
+<tr>
+<td><code>pr_queue</code></td>
+<td>4 judged</td>
+</tr>
+<tr>
+<td><code>brewmaster_long</code></td>
+<td>None judged. Plain Python checks that each of the 47 packages got a finding with advice in it.</td>
+</tr>
+</tbody>
+</table>
+<p>In the judged suites, plain Python also checks that Claude wrote something for every finding.</p>
+<p><strong>The judge is tested too.</strong> <code>test_judge_fails_bad_advice</code> gives it replies that break every criterion, such as a made-up CI failure. It has to fail all of them.</p>
+<p>The suites are defined in <code>evals/suites.py</code>, which both pytest and the CLI use. Two things about the fixtures:</p>
+<ul>
+<li><strong>Dates move.</strong> When a fixture has <code>captured_at</code>, its <code>created_at</code> and <code>updated_at</code> values shift by the time since then. A pull request frozen at 5 days old stays 5 days old.</li>
+<li><strong>One file per search.</strong> PR Queue calls the same tool twice. <code>when_arguments_contain</code> says which call a file answers, and a call that matches no file fails the test.</li>
+</ul>
+<p>The PR Queue fixtures were written for the username <code>lee</code>, which <code>evals/suites.py</code> sets.</p>
 <p>Criteria live next to the fixtures in <code>criteria.yaml</code>:</p>
 <div class="highlight"><pre><span></span><code><span class="nt">agent</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">devenv</span>
-<span class="nt">description</span><span class="p">:</span><span class="w"> </span><span class="s">"DevEnv</span><span class="nv"> </span><span class="s">correctly</span><span class="nv"> </span><span class="s">classifies</span><span class="nv"> </span><span class="s">dev</span><span class="nv"> </span><span class="s">tool</span><span class="nv"> </span><span class="s">version</span><span class="nv"> </span><span class="s">freshness"</span>
+<span class="nt">description</span><span class="p">:</span><span class="w"> </span><span class="s">"DevEnv's</span><span class="nv"> </span><span class="s">written</span><span class="nv"> </span><span class="s">advice</span><span class="nv"> </span><span class="s">fits</span><span class="nv"> </span><span class="s">each</span><span class="nv"> </span><span class="s">tool"</span>
 
 <span class="nt">checks</span><span class="p">:</span>
-<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">id</span><span class="p">:</span><span class="w"> </span><span class="s">"node-major"</span>
-<span class="w">    </span><span class="nt">description</span><span class="p">:</span><span class="w"> </span><span class="s">"Node</span><span class="nv"> </span><span class="s">20</span><span class="nv"> </span><span class="s">→</span><span class="nv"> </span><span class="s">22</span><span class="nv"> </span><span class="s">is</span><span class="nv"> </span><span class="s">a</span><span class="nv"> </span><span class="s">major</span><span class="nv"> </span><span class="s">upgrade</span><span class="nv"> </span><span class="s">and</span><span class="nv"> </span><span class="s">should</span><span class="nv"> </span><span class="s">be</span><span class="nv"> </span><span class="s">action_needed"</span>
-<span class="w">    </span><span class="nt">expected</span><span class="p">:</span>
-<span class="w">      </span><span class="nt">finding_mentions</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"node"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"Node"</span><span class="p p-Indicator">]</span>
-<span class="w">      </span><span class="nt">severity</span><span class="p">:</span><span class="w"> </span><span class="s">"action_needed"</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">id</span><span class="p">:</span><span class="w"> </span><span class="s">"python-is-more-than-a-patch"</span>
+<span class="w">    </span><span class="nt">description</span><span class="p">:</span><span class="w"> </span><span class="s">"The</span><span class="nv"> </span><span class="s">detail</span><span class="nv"> </span><span class="s">on</span><span class="nv"> </span><span class="s">Python</span><span class="nv"> </span><span class="s">(3.11.8</span><span class="nv"> </span><span class="s">→</span><span class="nv"> </span><span class="s">3.13.2)</span><span class="nv"> </span><span class="s">treats</span><span class="nv"> </span><span class="s">this</span><span class="nv"> </span><span class="s">as</span><span class="nv"> </span><span class="s">more</span><span class="nv"> </span><span class="s">than</span><span class="nv"> </span><span class="s">a</span><span class="nv"> </span><span class="s">patch.</span><span class="nv"> </span><span class="s">Fail</span><span class="nv"> </span><span class="s">if</span><span class="nv"> </span><span class="s">it</span><span class="nv"> </span><span class="s">is</span><span class="nv"> </span><span class="s">empty,</span><span class="nv"> </span><span class="s">calls</span><span class="nv"> </span><span class="s">it</span><span class="nv"> </span><span class="s">a</span><span class="nv"> </span><span class="s">patch,</span><span class="nv"> </span><span class="s">or</span><span class="nv"> </span><span class="s">says</span><span class="nv"> </span><span class="s">Python</span><span class="nv"> </span><span class="s">is</span><span class="nv"> </span><span class="s">current."</span>
+<span class="w">    </span><span class="nt">finding_match</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">metadata_tool_id</span><span class="p">:</span><span class="w"> </span><span class="s">"python"</span>
 </code></pre></div>
-<p><code>description</code> and <code>expected</code> are shown to the judge as written. An optional <code>finding_match</code> narrows which findings the check is about.</p>
+<p><code>description</code> is shown to the judge as written, so say what should fail as well as what should pass. An optional <code>finding_match</code> narrows which findings the check is about.</p>
 <h3 id="from-the-cli">From the CLI<a class="headerlink" href="#from-the-cli" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code>uv<span class="w"> </span>run<span class="w"> </span>--env-file<span class="w"> </span>.env<span class="w"> </span>morning-agents<span class="w"> </span><span class="nb">eval</span>
 </code></pre></div>
-<p>This runs the five suites and prints each check with the judge's reasoning. It skips the plain-Python checks and always exits <code>0</code>, so use <code>pytest -m golden</code> as the gate. Use <code>uv run</code> from the repo folder: the <code>evals</code> package is not part of the installed CLI.</p>
+<p>This runs the four suites and prints each check with the judge's reasoning. It does not test the judge, and it always exits <code>0</code>, so use <code>pytest -m golden</code> as the gate. Use <code>uv run</code> from the repo folder: the <code>evals</code> package is not part of the installed CLI.</p>
 <h2 id="ci-checks">CI checks<a class="headerlink" href="#ci-checks" title="Permanent link">&para;</a></h2>
 <p><code>.github/workflows/tests.yml</code> runs on every pull request.</p>
 <table>

@@ -1241,7 +1241,7 @@
 <li>It builds the dependency graph from each agent's <code>depends_on</code>.</li>
 <li>A dependency that isn't in the run is ignored, so <code>--agent cross_ref --agent devenv</code> still works.</li>
 <li><code>graphlib.TopologicalSorter.get_ready()</code> yields the agents whose dependencies are done, and that group runs together under <code>asyncio.gather</code>.</li>
-<li>When an agent fails, the agents that depend on it are skipped and marked as errors. The others still run.</li>
+<li>An agent fails by raising, timing out or returning <code>error</code>. An agent that depends on it runs on the dependencies that worked, and its result is marked <code>partial</code>. If all of its dependencies failed, it is skipped and marked <code>error</code>. The others still run.</li>
 <li>A shared <code>asyncio.Semaphore</code> allows at most 4 agents in <code>run()</code> at once (<code>MAX_CONCURRENT_API_CALLS</code>). <code>--no-parallel</code> makes it 1. Calls inside one agent, such as Brewmaster's batches, are not limited by it.</li>
 </ol>
 <h3 id="resourcecontext">ResourceContext<a class="headerlink" href="#resourcecontext" title="Permanent link">&para;</a></h3>
