@@ -36,7 +36,7 @@ How `execute_dag()` runs the agents:
 1. It builds the dependency graph from each agent's `depends_on`.
 2. A dependency that isn't in the run is ignored, so `--agent cross_ref --agent devenv` still works.
 3. `graphlib.TopologicalSorter.get_ready()` yields the agents whose dependencies are done, and that group runs together under `asyncio.gather`.
-4. When an agent fails, the agents that depend on it are skipped and marked as errors. The others still run.
+4. An agent fails by raising, timing out or returning `error`. An agent that depends on it runs on the dependencies that worked, and its result is marked `partial`. If all of its dependencies failed, it is skipped and marked `error`. The others still run.
 5. A shared `asyncio.Semaphore` allows at most 4 agents in `run()` at once (`MAX_CONCURRENT_API_CALLS`). `--no-parallel` makes it 1. Calls inside one agent, such as Brewmaster's batches, are not limited by it.
 
 ### ResourceContext

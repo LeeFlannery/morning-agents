@@ -24,15 +24,16 @@ released. This is what the project does at this point.
   Brewmaster for Homebrew packages, DevEnv for developer tool versions, and PR
   Queue for GitHub pull requests. ([#1], [#4], [#5])
 - Cross-Reference, an agent that runs after the others and correlates their
-  findings.
+  findings. If one of them fails, it runs on the rest and is marked `partial`.
+  ([#21])
 - `homebrew-mcp` and `devenv-mcp`, two MCP servers in TypeScript on Bun. PR
   Queue uses GitHub's own MCP server. ([#1], [#4], [#5])
 - `history`, `last` and `show` commands to list and read saved runs. ([#6])
 - A `diff` command that flags regressions between two saved runs.
 - A local web dashboard to browse and compare saved runs. ([#10])
 - Output contracts as Pydantic models, with published JSON Schemas. ([#14])
-- Golden evals, which run the real agents on frozen tool output and score them
-  with an LLM judge. The `eval` command runs them all.
+- Golden evals, which run the real agents on frozen tool output and have an LLM
+  judge grade the advice they write. The `eval` command runs them all.
 - CI that runs the free tests on every pull request, and the golden evals on
   every pull request except those from forks, which get no API key. ([#15])
 - A docs site covering setup, keys, architecture, contracts and adding an
@@ -53,4 +54,5 @@ released. This is what the project does at this point.
 [#15]: https://github.com/LeeFlannery/morning-agents/pull/15
 [#17]: https://github.com/LeeFlannery/morning-agents/pull/17
 [#19]: https://github.com/LeeFlannery/morning-agents/pull/19
+[#21]: https://github.com/LeeFlannery/morning-agents/issues/21
 [#30]: https://github.com/LeeFlannery/morning-agents/pull/30

@@ -93,7 +93,7 @@ def test_node_upgrade_with_matching_pr():
         "pr_queue",
         "myorg/myrepo#42: Upgrade node.js to v20",
         severity=Severity.action_needed,
-        metadata={"tool_id": "github_pr"},
+        metadata={"tool_id": "github_pr", "pr_title": "Upgrade node.js to v20"},
     )
     devenv_result = _make_result("devenv", [node_finding])
     pr_result = _make_result("pr_queue", [pr_finding])
@@ -123,7 +123,7 @@ def test_node_upgrade_unrelated_pr():
         "pr_queue",
         "myorg/myrepo#5: Fix typo in README",
         severity=Severity.info,
-        metadata={"tool_id": "github_pr"},
+        metadata={"tool_id": "github_pr", "pr_title": "Fix typo in README"},
     )
     devenv_result = _make_result("devenv", [node_finding])
     pr_result = _make_result("pr_queue", [pr_finding])
@@ -147,7 +147,7 @@ def test_multiple_rules_compose():
         "pr_queue",
         "myorg/repo#10: Update npm dependencies",
         severity=Severity.warning,
-        metadata={"tool_id": "github_pr"},
+        metadata={"tool_id": "github_pr", "pr_title": "Update npm dependencies"},
     )
     devenv_result = _make_result("devenv", [node_finding])
     pr_result = _make_result("pr_queue", [pr_finding])
@@ -161,3 +161,22 @@ def test_multiple_rules_compose():
         assert ref.title
         assert ref.severity in list(Severity)
         assert ref.timestamp is not None
+
+
+@pytest.mark.parametrize(
+    ("title", "matches"),
+    [
+        ("Bump node to v22", True),
+        ("Move CI to Node20", True),
+        ("Upgrade node.js to v20", True),
+        ("Drop nvm", True),
+        ("Fix typo", False),
+        ("Add a nodeSelector to the chart", False),
+        ("Handle anode readings", False),
+    ],
+)
+def test_only_node_named_in_the_pr_title_counts(title, matches):
+    node = _make_finding("devenv-003", "devenv", "Node.js: 20 → 22 (major)", Severity.action_needed, {"tool_id": "node"})
+    pr = _make_finding("pr-001", "pr_queue", f"acme/node-tools#7: {title}", metadata={"tool_id": "github_pr", "pr_title": title})
+    refs = find_cross_references([_make_result("devenv", [node]), _make_result("pr_queue", [pr])])
+    assert len(refs) == int(matches)

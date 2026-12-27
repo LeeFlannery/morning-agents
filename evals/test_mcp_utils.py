@@ -37,3 +37,13 @@ def test_extract_json_rejects_cut_off_json() -> None:
 def test_extract_json_rejects_plain_text() -> None:
     with pytest.raises(json.JSONDecodeError):
         extract_json("I could not check Homebrew today.")
+
+
+def test_a_tool_error_keeps_its_message() -> None:
+    from types import SimpleNamespace
+
+    from morning_agents.skills.mcp_utils import ToolError, parse_tool_result
+
+    result = SimpleNamespace(isError=True, content=[SimpleNamespace(text="node: command not found")])
+    with pytest.raises(ToolError, match="command not found"):
+        parse_tool_result(result)

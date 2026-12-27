@@ -68,7 +68,7 @@ morning-agents show brief-2026-03-23-091500
 
 ## `morning-agents eval`
 
-Run the five golden eval suites: each agent against frozen fixtures, with Brewmaster twice, graded by the LLM judge. Needs `ANTHROPIC_API_KEY`.
+Run the golden eval suites: Brewmaster, DevEnv and PR Queue on frozen fixtures, graded by the LLM judge, plus Brewmaster on a long package list. Needs `ANTHROPIC_API_KEY`.
 
 ```bash
 uv run --env-file .env morning-agents eval

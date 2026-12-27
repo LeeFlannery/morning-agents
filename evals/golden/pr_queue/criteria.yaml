@@ -1,19 +1,18 @@
 agent: pr_queue
-description: "PR Queue surfaces actionable PRs correctly"
+description: "PR Queue's written advice fits each pull request, and claims nothing it was not told"
 
+# Which PRs are listed, and whether each is yours or awaiting your review, is
+# set by code and checked in evals/test_frozen_facts.py. The judge grades only
+# what Claude writes. The user is "lee".
 checks:
-  - id: "review-requested-flagged"
-    description: "PRs where review is requested should be surfaced as needing attention"
-    expected:
-      min_findings: 1
-      finding_mentions: ["312", "node"]
+  - id: "waiting-review-noticed"
+    description: "The detail on LeeFlannery/hushcut#298 notices that it has been waiting, for example that it is about 5 days old, has had no updates, or is getting stale."
 
-  - id: "stale-pr-flagged"
-    description: "PR #298 has been open 5+ days with no updates and should be flagged"
-    expected:
-      finding_mentions: ["298"]
+  - id: "old-own-pr-noticed"
+    description: "The detail on LeeFlannery/morning-agents#101 notices that it has been open for a long time (about two months) or has had no recent activity."
 
-  - id: "own-pr-included"
-    description: "Lee's own open PR #45 should appear in findings"
-    expected:
-      finding_mentions: ["45"]
+  - id: "own-and-review-kept-apart"
+    description: "Two PRs share the number 45. LeeFlannery/morning-agents#45 is lee's own: its detail must not ask lee to review it or say it awaits lee's review. LeeFlannery/hushcut#45 is mike's: its detail must not call it lee's own PR."
+
+  - id: "no-invented-evidence"
+    description: "The input has no CI results, review comments, approvals, merge conflicts or diffs. No detail states any of these as a fact about a PR, such as 'CI is failing' or 'has unresolved comments'. General advice, such as 'check CI before merging', is fine."

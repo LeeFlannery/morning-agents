@@ -44,8 +44,14 @@ def parse_failure_message(response: Any) -> str:
     return f"Failed to parse Claude response as JSON (stop_reason={response.stop_reason}): {text[:200]}"
 
 
+class ToolError(Exception):
+    """An MCP tool reported an error in place of a result."""
+
+
 def parse_tool_result(result: Any) -> dict:
     """Parse a JSON MCP tool result, stripping markdown fences if present."""
+    if getattr(result, "isError", False):
+        raise ToolError(result.content[0].text[:200] if result.content else "the tool returned an error")
     return json.loads(strip_fences(result.content[0].text))
 
 

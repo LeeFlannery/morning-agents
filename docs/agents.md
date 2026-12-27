@@ -16,7 +16,7 @@ Checks Homebrew. Calls two MCP tools at the same time:
 
 The packages go to Claude in batches of 20 for a short assessment of each, so a long list can't overrun the reply limit. Each finding is built from Homebrew's own name and versions, and `semver.classify()` decides the jump. Claude supplies the `detail` text, and the jump only when the versions aren't semver. A package Claude skips is still reported.
 
-If `list_outdated` returns an error, the agent reports an error, not an all-clear.
+If `list_outdated` returns an error, the agent reports an error, not an all-clear. The all-clear also needs `brew doctor` to report a healthy system.
 
 Finding metadata:
 
@@ -43,7 +43,7 @@ Checks whether your dev tools are current. Calls four MCP tools at the same time
 - `check_node_version`
 - `check_python_version`
 
-Claude writes the findings. Where a tool reported its versions, the finding uses those, not the ones in Claude's reply, and `semver.classify()` decides the jump. When a tool can't report a latest version, the finding says `unknown` and has the category `version_unknown`.
+There is always one finding per tool, built from the versions the tool reported, and `semver.classify()` decides the jump. Claude supplies the `detail` text, and the jump only when the versions aren't semver. A tool Claude skips is still reported. When a tool can't report a latest version, the finding says `unknown` and has the category `version_unknown`.
 
 Things to know about the server:
 
@@ -78,7 +78,7 @@ Finds GitHub pull requests that need you. Calls `search_pull_requests` twice at 
 
 If a search fails, for example because GitHub rejects the token, the agent reports an error with GitHub's message. Only a search that succeeds with no results is an all-clear, and then Claude is not called.
 
-Timestamps get a relative form such as `"3 days ago"` from `time_context.relative_time()` before the pull requests go to Claude, which sets the priority of each.
+Timestamps get a relative form such as `"3 days ago"` from `time_context.relative_time()` before the pull requests go to Claude, which sets the priority of each and writes the `detail`. Every pull request GitHub returned gets a finding, even one Claude skips, and its repo, number, title and link come from GitHub. Claude is told it has no CI results, review comments or diffs, because the agent does not fetch them.
 
 Finding metadata:
 
@@ -86,6 +86,7 @@ Finding metadata:
 |---|---|
 | `tool_id` | `"github_pr"` |
 | `pr_id` | Pull request number |
+| `pr_title` | Pull request title, without the repo |
 | `repo` | `owner/repo` |
 | `url` | GitHub URL |
 | `source` | `"github"` |
@@ -98,7 +99,9 @@ Finding metadata:
 - **Display name:** `🔗 Cross-Reference`
 - **Depends on:** `brewmaster`, `devenv`, `pr_queue`
 
-Runs after the other three and receives their results as `upstream`. It applies the rules in `skills/cross_reference.py`. The one rule today links a Node upgrade finding to open pull requests with Node in the title.
+Runs after the other three and receives their results as `upstream`. It applies the rules in `skills/cross_reference.py`. The one rule today links a Node upgrade finding to open pull requests that name Node, npm or nvm in the title.
+
+If some of the three failed, it runs on the rest and its status is `partial`. If all of them failed, it is skipped and its status is `error`.
 
 It is plain Python: no Claude call and no MCP tools. Its findings have `category = "cross_reference"` and carry no `tool_id`.
 

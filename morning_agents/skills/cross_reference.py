@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 import uuid
 from abc import ABC, abstractmethod
 from datetime import datetime, timezone
@@ -19,10 +20,10 @@ class CorrelationRule(ABC):
 class NodeUpgradeVsPRRule(CorrelationRule):
     """
     Finds node upgrade findings (tool_id == 'node', severity warning/action_needed)
-    and PRs with node keywords in title, then correlates them.
+    and PRs that name Node, npm or nvm as a word in their title, then correlates them.
     """
 
-    _NODE_KEYWORDS = {"node", "nodejs", "node.js", "npm", "nvm"}
+    _NODE_WORD = re.compile(r"\b(?:node(?:\.?js)?|npm|nvm)\d*\b", re.IGNORECASE)
 
     def apply(self, results: list[AgentResult]) -> list[CrossReference]:
         node_findings: list[Finding] = []
@@ -36,16 +37,15 @@ class NodeUpgradeVsPRRule(CorrelationRule):
                     and finding.severity in (Severity.warning, Severity.action_needed)
                 ):
                     node_findings.append(finding)
-                elif tool_id == "github_pr":
-                    title_lower = finding.title.lower()
-                    if any(kw in title_lower for kw in self._NODE_KEYWORDS):
-                        pr_findings.append(finding)
+                elif tool_id == "github_pr" and self._NODE_WORD.search(finding.metadata.get("pr_title", "")):
+                    # pr_title, because finding.title also has the repo name in it
+                    pr_findings.append(finding)
 
         if not node_findings or not pr_findings:
             return []
 
         source_finding_ids = [f.id for f in node_findings + pr_findings]
-        source_agents = list({f.source_agent for f in node_findings + pr_findings})
+        source_agents = sorted({f.source_agent for f in node_findings + pr_findings})
 
         node_titles = ", ".join(f.title for f in node_findings)
         pr_titles = ", ".join(f.title for f in pr_findings)

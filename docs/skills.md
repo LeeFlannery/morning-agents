@@ -16,7 +16,7 @@ result = await call_tool(session, "list_outdated", {})
 
 ### `parse_tool_result(result) → dict`
 
-Parses the first text block of a tool result as JSON, after stripping code fences. Raises `json.JSONDecodeError` if the text is not JSON.
+Parses the first text block of a tool result as JSON, after stripping code fences. Raises `ToolError` with the tool's message if the tool reported an error, and `json.JSONDecodeError` if the text is not JSON.
 
 ### `extract_json(text) → dict | list`
 
@@ -109,7 +109,7 @@ The abstract base class. Implement `apply(results: list[AgentResult]) -> list[Cr
 Fires when any agent reports a Node upgrade and PR Queue has a Node-related pull request open. It emits one `warning` cross-reference. It needs both of these:
 
 - A finding with `tool_id == "node"` and severity `warning` or `action_needed`. That can be DevEnv's Node check or Brewmaster's `node` formula.
-- A finding with `tool_id == "github_pr"` whose title contains `node`, `nodejs`, `node.js`, `npm` or `nvm`.
+- A finding with `tool_id == "github_pr"` whose `pr_title` has `node`, `nodejs`, `node.js`, `npm` or `nvm` as a word, with or without a version (`node20`).
 
 ### `CORRELATION_RULES`
 

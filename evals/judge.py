@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import json
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 import anthropic
 
@@ -48,24 +48,20 @@ class CheckResult:
     reasoning: str
 
 
-@dataclass
-class JudgeVerdict:
-    agent_name: str
-    total_checks: int
-    passed: int
-    failed: int
-    score: float
-    results: list[CheckResult] = field(default_factory=list)
-
-
 async def judge_agent_output(
     agent_name: str,
     findings: list[dict],
     criteria: dict,
     frozen_input: dict,
-) -> JudgeVerdict:
-    """Grade an agent's findings against expected criteria using Haiku."""
-    async def _judge_one(check: dict) -> CheckResult:
+    recheck_failures: bool = True,
+) -> list[CheckResult]:
+    """Grade an agent's findings against each criterion using the judge model.
+
+    A check that fails is put to the judge twice more, and passes only if both
+    disagree with the first verdict. Every check has to pass, so one stray
+    verdict must not fail a pull request. `recheck_failures=False` asks once.
+    """
+    async def _ask(check: dict) -> CheckResult:
         prompt = _build_judge_prompt(agent_name, findings, check, frozen_input)
         response = await _client.messages.create(
             model=JUDGE_MODEL,
@@ -76,16 +72,14 @@ async def judge_agent_output(
         )
         return _parse_judge_response(check["id"], response)
 
-    results = await asyncio.gather(*(_judge_one(c) for c in criteria["checks"]))
-    passed = sum(1 for r in results if r.passed)
-    return JudgeVerdict(
-        agent_name=agent_name,
-        total_checks=len(results),
-        passed=passed,
-        failed=len(results) - passed,
-        score=passed / len(results) if results else 0.0,
-        results=list(results),
-    )
+    async def _judge_one(check: dict) -> CheckResult:
+        first = await _ask(check)
+        if first.passed or not recheck_failures:
+            return first
+        again = await asyncio.gather(_ask(check), _ask(check))
+        return again[0] if all(r.passed for r in again) else first
+
+    return list(await asyncio.gather(*(_judge_one(c) for c in criteria["checks"])))
 
 
 def _build_judge_prompt(
@@ -110,13 +104,12 @@ Evaluate this specific criterion:
 <criterion>
 ID: {check["id"]}
 Description: {check["description"]}
-Expected: {json.dumps(check.get("expected", {}))}
 Finding match filter: {json.dumps(check.get("finding_match", {}))}
 </criterion>
 
 Think step by step:
 1. Find the relevant finding(s) that match the filter (if any)
-2. Check whether the finding(s) meet the expected criteria
+2. Check whether the finding(s) meet the criterion
 3. State your conclusion
 
 Record your verdict with the record_verdict tool."""

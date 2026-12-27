@@ -30,8 +30,6 @@ jobs:
     timeout-minutes: 10
     env:
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-      # Matches the login in evals/golden/pr_queue/search_results.json
-      GITHUB_USERNAME: lee
     steps:
       - uses: actions/checkout@v4
       - name: Fail if the API key is missing

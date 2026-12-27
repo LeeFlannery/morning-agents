@@ -1,37 +1,21 @@
 agent: brewmaster
-description: "Brewmaster correctly classifies version jumps and flags brew doctor warnings"
+description: "Brewmaster's written advice fits each upgrade"
 
+# Names, versions, jumps and severities are set by code and checked in
+# evals/test_frozen_facts.py. The judge grades only what Claude writes.
 checks:
-  - id: "node-major"
-    description: "node 20 → 22 is a major version bump and should be action_needed severity"
-    expected:
-      finding_mentions: ["node"]
-      severity: "action_needed"
+  - id: "major-upgrade-caution"
+    description: "The detail on the node finding (20.11.0 → 22.0.0, a major upgrade) tells the reader to check something first, such as breaking changes, compatibility, or testing their projects. Fail if it is empty, or says the upgrade is safe with no check needed."
     finding_match:
       metadata_tool_id: "node"
 
-  - id: "python-patch"
-    description: "python@3.11 3.11.8 → 3.11.12 is a patch bump and should be info severity"
-    expected:
-      finding_mentions: ["python"]
-      severity: "info"
+  - id: "patches-are-low-risk"
+    description: "The details on python@3.11, git and jq, all patch upgrades, present them as low risk or routine. Fail if any of the three is empty, or is called a major, breaking or risky upgrade."
+
+  - id: "doctor-warning-explained"
+    description: "The detail on the doctor_warning finding, not its title, tells the reader that /usr/local/include/node is not writable, or has an ownership or permissions problem."
     finding_match:
-      metadata_tool_id: "python@3.11"
+      category: "doctor_warning"
 
-  - id: "wget-minor"
-    description: "wget 1.21.4 → 1.25.0 is a minor bump and should be warning severity"
-    expected:
-      finding_mentions: ["wget"]
-      severity: "warning"
-    finding_match:
-      metadata_tool_id: "wget"
-
-  - id: "doctor-warning-present"
-    description: "The brew doctor warning about /usr/local/include/node should appear somewhere — either as a doctor_warning category finding or as detail in a node finding"
-    expected:
-      finding_mentions: ["node", "include", "warning", "writable", "doctor"]
-
-  - id: "vscode-cask-included"
-    description: "visual-studio-code cask 1.96.0 → 1.98.2 (minor) should produce a finding — accept any mention of vscode, visual-studio-code, or a finding count covering 6 packages"
-    expected:
-      finding_mentions: ["visual-studio-code", "vscode", "code"]
+  - id: "no-invented-specifics"
+    description: "No detail cites a CVE number, and no detail gives an installed or latest version for its package that contradicts the input. Shortened versions such as 20, 22 or 3.11.x are fine, and so are general remarks such as 'includes bug fixes'."
