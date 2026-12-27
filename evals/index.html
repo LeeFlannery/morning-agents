@@ -1154,6 +1154,7 @@
 </tr>
 </tbody>
 </table>
+<p><code>golden-evals</code> calls Claude, so it passes without running the evals when a pull request changes only files they never use: <code>dashboard/</code>, <code>docs/</code>, <code>mcp-servers/</code>, <code>.claude/</code>, Markdown files in the repo root, <code>mkdocs.yml</code> and <code>.github/dependabot.yml</code>. Any other change runs them. The list is in the workflow's "See if the evals are needed" step.</p>
 <p>To make them a gate, add a branch protection rule for <code>main</code> that requires both checks. The secret setup is in <a href="../secrets/#in-github-actions">Keys and Secret Managers</a>.</p>
 <p>Live tests don't run in CI.</p>
 <h2 id="comparing-runs">Comparing runs<a class="headerlink" href="#comparing-runs" title="Permanent link">&para;</a></h2>
