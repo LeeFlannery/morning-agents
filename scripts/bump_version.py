@@ -17,7 +17,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PACKAGE_JSONS = ("mcp-servers/package.json", "dashboard/package.json")
-UNRELEASED = "## Unreleased\n"
+UNRELEASED = "## [Unreleased]\n"
+REPO_URL = "https://github.com/LeeFlannery/morning-agents"
 
 
 def parse(version: str) -> tuple[int, ...]:
@@ -57,11 +58,17 @@ def set_package_version(text: str, version: str) -> str:
     return text
 
 
-def start_entry(changelog: str, version: str, date: str) -> str:
-    """Move what is under Unreleased into a new entry, leaving Unreleased empty."""
-    if changelog.count(UNRELEASED) != 1:
-        raise ValueError("CHANGELOG.md needs exactly one '## Unreleased' heading")
-    return changelog.replace(UNRELEASED, f"{UNRELEASED}\n## {version} - {date}\n")
+def start_entry(changelog: str, current: str, version: str, date: str) -> str:
+    """Move what is under Unreleased into a new entry, and update the compare links."""
+    link = f"[Unreleased]: {REPO_URL}/compare/v{current}...HEAD\n"
+    for expected in (UNRELEASED, link):
+        if changelog.count(expected) != 1:
+            raise ValueError(f"CHANGELOG.md needs exactly one line: {expected.strip()}")
+    return changelog.replace(UNRELEASED, f"{UNRELEASED}\n## [{version}] - {date}\n").replace(
+        link,
+        f"[Unreleased]: {REPO_URL}/compare/v{version}...HEAD\n"
+        f"[{version}]: {REPO_URL}/compare/v{current}...v{version}\n",
+    )
 
 
 def main() -> None:
@@ -75,7 +82,7 @@ def main() -> None:
         version = next_version(current, args.bump)
         edits = {ROOT / name: set_package_version((ROOT / name).read_text(), version) for name in PACKAGE_JSONS}
         changelog = ROOT / "CHANGELOG.md"
-        edits[changelog] = start_entry(changelog.read_text(), version, datetime.date.today().isoformat())
+        edits[changelog] = start_entry(changelog.read_text(), current, version, datetime.date.today().isoformat())
     except ValueError as error:
         parser.error(str(error))
 
