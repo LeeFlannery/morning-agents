@@ -1044,7 +1044,7 @@
 </code></pre></div>
 <p>Run them from the repo folder.</p>
 <h2 id="golden-evals">Golden evals<a class="headerlink" href="#golden-evals" title="Permanent link">&para;</a></h2>
-<p>A golden eval runs one real agent against frozen tool output, then asks a second model to grade the findings.</p>
+<p>A golden eval runs one real agent against frozen tool output, then asks a Claude judge to grade the findings.</p>
 <ol>
 <li><strong>Frozen fixtures.</strong> Each folder in <code>evals/golden/</code> holds the tool output for one suite. <code>MockMCPSession</code> in <code>evals/mocks.py</code> replays it, so no MCP server runs.</li>
 <li><strong>The agent runs for real.</strong> It calls Claude with the frozen data and builds <code>Finding</code> objects as usual.</li>
