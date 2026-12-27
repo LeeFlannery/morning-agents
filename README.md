@@ -28,7 +28,7 @@ with PR merges.
   5 findings  ·  3 action_needed  ·  2 warning
 ```
 
-*Example: [eval fixture](evals/golden/cross_ref/upstream_results.json) data with repo names changed, printed by the real renderer. Trimmed: the CLI repeats the cross-reference before the totals.*
+*Example: [eval fixture](evals/golden/cross_ref/upstream_results.json) data with repo names changed, printed by the real renderer.*
 
 ## Run it
 
@@ -65,9 +65,9 @@ Python is the brains, TypeScript is the hands. Each agent names its dependencies
 
 ## Worth reading the code for
 
-- **Code owns the facts.** Homebrew findings use the names and versions Homebrew reported, and the semver jump sets the severity. Claude writes the assessment and judges the jump only when versions aren't semver. If it skips a package, you still get the finding. ([Brewmaster](morning_agents/agents/brewmaster.py))
+- **Code owns the facts.** Findings use the names and versions the tools reported, and the semver jump sets an upgrade's severity. Claude writes the advice, sets each pull request's priority, and judges a jump only when versions aren't semver. If it skips a package or a pull request, you still get the finding. ([Brewmaster](morning_agents/agents/brewmaster.py))
 - **Typed contracts.** Every run is one Pydantic `BriefingOutput`, also published as JSON Schema. A test fails if the two drift apart. ([Contracts](https://leeflannery.github.io/morning-agents/contracts/))
-- **Golden evals.** Real agents run on frozen tool output and a Claude judge grades the findings against written criteria. A suite needs 80% to pass, and they run on pull requests. ([Evals](https://leeflannery.github.io/morning-agents/evals/))
+- **Golden evals.** Real agents run on frozen tool output and a Claude judge grades the advice against written criteria. Every check has to pass, and the judge itself is tested on bad advice it must fail. ([Evals](https://leeflannery.github.io/morning-agents/evals/))
 - **Regression diff.** `uv run morning-agents diff <run-id>` compares a saved run with the latest and exits 1 when an agent that succeeded now fails. ([CLI](https://leeflannery.github.io/morning-agents/cli/#morning-agents-diff-run-id))
 - **Dashboard.** A local React app to browse saved runs, see their agent graphs and compare two. ([Setup](https://leeflannery.github.io/morning-agents/cli/#dashboard))
 

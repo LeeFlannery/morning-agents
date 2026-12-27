@@ -267,6 +267,11 @@ export function RunListPage() {
                       }}
                     >
                       {run.agents_succeeded}/{run.agents_run}
+                      {run.agents_partial > 0 && (
+                        <span className="ml-2" style={{ color: "var(--color-partial)" }}>
+                          {run.agents_partial} partial
+                        </span>
+                      )}
                       {hasFailed && (
                         <span
                           className="ml-2"

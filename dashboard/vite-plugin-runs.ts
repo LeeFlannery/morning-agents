@@ -33,6 +33,7 @@ export function runsPlugin(): Plugin {
               duration_ms: raw.duration_ms,
               agents_run: raw.summary?.agents_run ?? 0,
               agents_succeeded: raw.summary?.agents_succeeded ?? 0,
+              agents_partial: raw.summary?.agents_partial ?? 0,
               agents_failed: raw.summary?.agents_failed ?? 0,
               total_findings: raw.summary?.total_findings ?? 0,
               by_severity: raw.summary?.by_severity ?? {},

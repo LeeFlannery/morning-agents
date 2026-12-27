@@ -13,7 +13,13 @@ Usage:
 """
 from __future__ import annotations
 
+import os
+
 import pytest
+
+# The agent and judge modules build an API client on import, which needs a key
+# to exist. A real key, when there is one, is left alone.
+os.environ.setdefault("ANTHROPIC_API_KEY", "test-key-not-used")
 
 LIVE_FILES = {
     "test_brewmaster.py",

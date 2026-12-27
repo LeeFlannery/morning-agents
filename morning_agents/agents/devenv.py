@@ -16,19 +16,14 @@ from morning_agents.contracts.models import (
     Severity,
     ToolCall,
 )
-from morning_agents.skills.mcp_utils import call_tool, extract_json, parse_failure_message, parse_tool_result, strip_fences
+from morning_agents.skills.mcp_utils import call_tool, extract_json, parse_failure_message, parse_tool_result
 from morning_agents.skills.semver import classify
 from morning_agents.skills.severity import from_version_jump
 from morning_agents.skills.timing import elapsed_ms, ms_timer
 
 _client = anthropic.AsyncAnthropic()
 
-_TOOL_ID_MAP = {
-    "check_xcode_version": "xcode",
-    "check_vscode_version": "vscode",
-    "check_node_version": "node",
-    "check_python_version": "python",
-}
+_TOOL_NAMES = {"xcode": "Xcode", "vscode": "VS Code", "node": "Node.js", "python": "Python"}
 
 
 class DevEnvAgent(BaseAgent):
@@ -47,7 +42,7 @@ class DevEnvAgent(BaseAgent):
             'When a tool already has a "jump" field, it was computed from the versions: '
             "use that value and keep your detail consistent with it. "
             "Always respond with valid JSON matching this shape:\n"
-            '{"findings": [{"tool": str, "tool_id": str, "installed": str, "latest": str, '
+            '{"findings": [{"tool_id": str, '
             '"jump": "patch"|"minor"|"major"|"current"|"unknown"|"not_installed", '
             '"detail": str}]}'
         )
@@ -116,40 +111,41 @@ class DevEnvAgent(BaseAgent):
 
         now = datetime.now(tz=timezone.utc)
 
-        # Versions as the tools reported them. These win over Claude's echo.
+        # ── Step 4: one Finding per tool ──────────────────────────────────────
+        # Names and versions come from the tools, not from Claude's echo of them,
+        # so a tool Claude skips or misquotes still gets a correct finding.
         reported = {
             "xcode": (xcode.get("installed"), xcode.get("latest")),
             "vscode": (vscode.get("installed"), vscode.get("latest")),
             "node": (node.get("installed"), node.get("latest_lts")),
             "python": (python.get("installed"), python.get("latest")),
         }
+        assessed = {
+            item["tool_id"]: item
+            for item in parsed.get("findings", [])
+            if isinstance(item, dict) and isinstance(item.get("tool_id"), str)
+        }
 
-        for i, item in enumerate(parsed.get("findings", []), start=1):
-            tool_name = item.get("tool", "?")
-            installed = item.get("installed", "?")
-            latest = item.get("latest", "?")
-            jump = item.get("jump", "unknown")
-            tool_id = item.get("tool_id") or _TOOL_ID_MAP.get(item.get("tool", ""), "unknown")
-
-            if tool_id in reported:
-                tool_installed, tool_latest = reported[tool_id]
-                installed = str(tool_installed) if tool_installed else installed
-                latest = str(tool_latest) if tool_latest else "unknown"
+        for i, (tool_id, (tool_installed, tool_latest)) in enumerate(reported.items(), start=1):
+            tool_name = _TOOL_NAMES[tool_id]
+            item = assessed.get(tool_id, {})
+            installed = str(tool_installed or "unknown")
+            latest = str(tool_latest or "unknown")
 
             if installed == "not_installed":
+                jump = "not_installed"
                 severity = Severity.warning
                 category = "not_installed"
-            elif latest in ("unknown", "?", ""):
-                # No latest version to compare with, so don't claim a jump.
-                latest = "unknown"
+            elif "unknown" in (installed, latest):
+                # Nothing to compare, so don't claim a jump.
                 jump = "unknown"
                 severity = from_version_jump(jump)
                 category = "version_unknown"
             else:
                 # Local semver is authoritative; Claude's jump is the fallback
-                local = classify(installed, latest)
-                if local != "unknown":
-                    jump = local
+                jump = classify(installed, latest)
+                if jump == "unknown":
+                    jump = item.get("jump", "unknown")
                 severity = from_version_jump(jump)
                 category = "safe_upgrade" if severity == Severity.info else "outdated_tool"
 
@@ -159,7 +155,7 @@ class DevEnvAgent(BaseAgent):
                 category=category,
                 severity=severity,
                 title=f"{tool_name}: {installed} → {latest} ({jump})" if installed != "not_installed" else f"{tool_name}: not installed",
-                detail=item.get("detail", ""),
+                detail=str(item.get("detail") or ""),
                 metadata={
                     "tool_id": tool_id,
                     "tool": tool_name,
@@ -168,18 +164,6 @@ class DevEnvAgent(BaseAgent):
                     "version_jump": jump,
                     "source": "devenv",
                 },
-                timestamp=now,
-            ))
-
-        if not findings:
-            findings.append(Finding(
-                id="devenv-000",
-                source_agent=self.name,
-                category="all_clear",
-                severity=Severity.info,
-                title="Dev environment is up to date",
-                detail="All checked tools are current.",
-                metadata={"tool_id": "devenv"},
                 timestamp=now,
             ))
 

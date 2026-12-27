@@ -61,6 +61,16 @@ export function AgentCard({ result }: { result: AgentResult }) {
         </div>
       )}
 
+      {/* Partial: ran on what was available */}
+      {result.status === "partial" && result.error && (
+        <div
+          className="px-4 py-2 text-xs"
+          style={{ color: "var(--color-partial)" }}
+        >
+          {result.error}
+        </div>
+      )}
+
       {/* Findings */}
       {!isError && result.findings.length > 0 && (
         <div className="py-1 px-1">

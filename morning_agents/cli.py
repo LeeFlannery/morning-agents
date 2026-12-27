@@ -5,6 +5,7 @@ import sys
 
 import typer
 from rich.console import Console
+from rich.markup import escape
 from rich.text import Text
 
 from morning_agents.agents.brewmaster import BrewmasterAgent
@@ -31,12 +32,6 @@ _SEVERITY_STYLE: dict[Severity, tuple[str, str]] = {
     Severity.action_needed:("bold red", "ACTION"),
 }
 
-_XREF_ICON = {
-    Severity.info:          "ℹ️ ",
-    Severity.warning:       "⚠️ ",
-    Severity.action_needed: "🔴",
-}
-
 
 def _render(briefing: BriefingOutput) -> None:
     quiet = briefing.config.quiet_mode
@@ -49,15 +44,6 @@ def _render(briefing: BriefingOutput) -> None:
     for result in briefing.agent_results:
         _render_agent(result, quiet=quiet)
 
-    if briefing.cross_references:
-        console.print("  [bold]🔗 Cross-References[/bold]")
-        for xref in briefing.cross_references:
-            icon = _XREF_ICON.get(xref.severity, "❓")
-            console.print(f"   {icon} {xref.title}")
-            if xref.detail and not briefing.config.quiet_mode:
-                console.print(f"          [dim]{xref.detail}[/dim]")
-        console.print()
-
     s = briefing.summary
     parts = [f"[bold]{s.total_findings}[/bold] findings"]
     for sev, count in sorted(s.by_severity.items()):
@@ -69,11 +55,12 @@ def _render(briefing: BriefingOutput) -> None:
 
 def _render_agent(result: AgentResult, *, quiet: bool = False) -> None:
     if result.status == AgentStatus.error:
-        console.print(f"  [bold red]{result.agent_display_name}[/bold red]  [red]ERROR: {result.error}[/red]")
+        console.print(f"  [bold red]{result.agent_display_name}[/bold red]  [red]ERROR: {escape(result.error or "unknown")}[/red]")
         console.print()
         return
 
-    console.print(f"  [bold]{result.agent_display_name}[/bold]")
+    note = f"  [yellow]PARTIAL: {escape(result.error or "unknown")}[/yellow]" if result.status == AgentStatus.partial else ""
+    console.print(f"  [bold]{result.agent_display_name}[/bold]{note}")
 
     for finding in result.findings:
         style, label = _SEVERITY_STYLE.get(finding.severity, ("white", "?????"))
@@ -82,7 +69,7 @@ def _render_agent(result: AgentResult, *, quiet: bool = False) -> None:
         line = Text.assemble(badge, title)
         console.print("   ", line)
         if finding.detail and not quiet:
-            console.print(f"          [dim]{finding.detail}[/dim]")
+            console.print(f"          [dim]{escape(finding.detail)}[/dim]")
 
     console.print()
 
@@ -170,83 +157,20 @@ def eval_cmd():
 
 
 async def _run_eval() -> None:
-    import json
-    import yaml
-    from pathlib import Path
-    from evals.coverage import missing_packages
-    from evals.mocks import MockMCPSession, load_upstream_fixture
-    from evals.judge import judge_agent_output
-    from morning_agents.orchestrator.resources import ResourceContext
-
-    GOLDEN = Path("evals/golden")
-    ctx = ResourceContext(
-        semaphore=asyncio.Semaphore(4),
-        workspace_root=Path("/tmp/morning-agents-eval"),
-        briefing_id="eval",
-    )
+    from evals.suites import ALL, check_suite
 
     console.print("\n[bold]Golden Test Suite[/bold]\n")
-
-    async def _run_suite(display: str, agent_name: str, sessions: dict, upstream_arg, criteria_path: Path, frozen_input: dict) -> tuple[int, int]:
-        criteria = yaml.safe_load(criteria_path.read_text())
-        agent = _AGENTS[agent_name](resources=ctx)
-        result = await agent.run(sessions=sessions, upstream=upstream_arg)
-        result.compute_summary()
-        if result.status == AgentStatus.error:
-            console.print(f"  [bold]{display}[/bold]\n    [red]❌ agent error: {result.error}[/red]\n")
-            return len(criteria["checks"]), 0
-        if "list_outdated" in frozen_input:
-            missing = missing_packages(frozen_input["list_outdated"], result)
-            if missing:
-                console.print(f"  [bold]{display}[/bold]\n    [red]❌ no finding for: {', '.join(missing)}[/red]\n")
-                return len(criteria["checks"]), 0
-        verdict = await judge_agent_output(
-            agent_name=agent_name,
-            findings=[f.model_dump() for f in result.findings],
-            criteria=criteria,
-            frozen_input=frozen_input,
-        )
-        score_pct = f"{verdict.score:.0%}"
-        icon = "✅" if verdict.score >= 0.8 else "⚠️"
-        console.print(f"  [bold]{display}[/bold] ({verdict.total_checks} checks)")
-        for r in verdict.results:
-            status = "[green]✅[/green]" if r.passed else "[red]❌[/red]"
-            console.print(f"    {status} {r.check_id}: {r.reasoning[:100]}")
-        console.print(f"    Score: {score_pct} ({verdict.passed}/{verdict.total_checks}) {icon}\n")
-        return verdict.total_checks, verdict.passed
-
-    # Depth-0 suites (no inter-agent dependencies) run in parallel
-    outdated = json.loads((GOLDEN / "brewmaster/outdated_packages.json").read_text())
-    doctor = json.loads((GOLDEN / "brewmaster/doctor_warnings.json").read_text())
-    brew_data = {"list_outdated": outdated["output"], "get_doctor_status": doctor["output"]}
-
-    long_outdated = json.loads((GOLDEN / "brewmaster_long/outdated_packages.json").read_text())
-    long_doctor = json.loads((GOLDEN / "brewmaster_long/doctor_warnings.json").read_text())
-    brew_long_data = {"list_outdated": long_outdated["output"], "get_doctor_status": long_doctor["output"]}
-
-    devenv_data = json.loads((GOLDEN / "devenv/tool_versions.json").read_text())
-
-    pr_raw = json.loads((GOLDEN / "pr_queue/search_results.json").read_text())
-    pr_data = {"search_pull_requests": pr_raw["output"]}
-
-    depth0_results = await asyncio.gather(
-        _run_suite("🍺 Brewmaster", "brewmaster", {"homebrew-mcp": MockMCPSession(brew_data)}, None, GOLDEN / "brewmaster/criteria.yaml", brew_data),
-        _run_suite("🍺 Brewmaster, long list", "brewmaster", {"homebrew-mcp": MockMCPSession(brew_long_data)}, None, GOLDEN / "brewmaster_long/criteria.yaml", brew_long_data),
-        _run_suite("🛠️  DevEnv", "devenv", {"devenv-mcp": MockMCPSession(devenv_data)}, None, GOLDEN / "devenv/criteria.yaml", devenv_data),
-        _run_suite("🔀 PR Queue", "pr_queue", {"github-mcp": MockMCPSession(pr_data)}, None, GOLDEN / "pr_queue/criteria.yaml", pr_data),
-    )
-
-    # CrossRef depends on upstream results — runs after depth-0
-    upstream = load_upstream_fixture(str(GOLDEN / "cross_ref/upstream_results.json"))
-    frozen_upstream = {name: r.model_dump() for name, r in upstream.items()}
-    crossref_result = await _run_suite("🔗 Cross-Reference", "cross_ref", {}, upstream, GOLDEN / "cross_ref/criteria.yaml", frozen_upstream)
-
-    all_results = [*depth0_results, crossref_result]
-    total_checks = sum(c for c, _ in all_results)
-    total_passed = sum(p for _, p in all_results)
-    overall_pct = f"{total_passed / total_checks:.0%}" if total_checks else "0%"
-    icon = "✅" if total_checks and total_passed / total_checks >= 0.8 else "⚠️"
-    console.print(f"  [bold]Overall: {overall_pct} ({total_passed}/{total_checks}) {icon}[/bold]\n")
+    total = passed = 0
+    for suite, checks in zip(ALL, await asyncio.gather(*(check_suite(s) for s in ALL))):
+        ok = sum(c.passed for c in checks)
+        total += len(checks)
+        passed += ok
+        console.print(f"  [bold]{suite.folder}[/bold]  {ok}/{len(checks)} {'✅' if ok == len(checks) else '⚠️'}")
+        for c in checks:
+            mark = "[green]✅[/green]" if c.passed else "[red]❌[/red]"
+            console.print(f"    {mark} {c.check_id}{': ' + escape(c.reasoning) if c.reasoning else ''}")
+        console.print()
+    console.print(f"  [bold]Overall: {passed}/{total} {'✅' if passed == total else '⚠️'}[/bold]\n")
 
 
 @app.command(name="diff")

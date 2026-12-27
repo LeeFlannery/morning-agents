@@ -31,6 +31,7 @@ export type FindingSummary = z.infer<typeof FindingSummary>;
 export const BriefingSummary = z.object({
   agents_run: z.number(),
   agents_succeeded: z.number(),
+  agents_partial: z.number().default(0),
   agents_failed: z.number(),
   total_findings: z.number(),
   by_severity: z.record(z.string(), z.number()).default({}),
@@ -116,6 +117,7 @@ export const RunManifestEntry = z.object({
   duration_ms: z.number(),
   agents_run: z.number(),
   agents_succeeded: z.number(),
+  agents_partial: z.number().default(0),
   agents_failed: z.number(),
   total_findings: z.number(),
   by_severity: z.record(z.string(), z.number()).default({}),

@@ -49,6 +49,7 @@ class MockAgent(BaseAgent):
         depends_on: list[str] | None = None,
         sleep_ms: int = 0,
         fail: bool = False,
+        return_error: bool = False,
         resources=None,
     ):
         super().__init__(resources=resources)
@@ -58,6 +59,7 @@ class MockAgent(BaseAgent):
         self.depends_on = depends_on or []
         self._sleep_ms = sleep_ms
         self._fail = fail
+        self._return_error = return_error
         self.received_upstream: dict | None = None
 
     def get_system_prompt(self) -> str:
@@ -69,7 +71,11 @@ class MockAgent(BaseAgent):
             await asyncio.sleep(self._sleep_ms / 1000)
         if self._fail:
             raise RuntimeError("Intentional failure")
-        return _ok_result(self.name, self.display_name)
+        result = _ok_result(self.name, self.display_name)
+        if self._return_error:
+            result.status = AgentStatus.error
+            result.error = "Intentional error"
+        return result
 
 
 def _agents(*mocks: MockAgent) -> dict[str, MockAgent]:
@@ -135,9 +141,14 @@ async def test_cycle_detection():
         await execute_dag(_agents(a, b), {}, sem)
 
 
-async def test_agent_failure_skips_dependents():
-    """If A fails, B (depends on A) is skipped; C (independent) still runs."""
-    a = MockAgent("a", fail=True)
+# An agent fails by raising or by returning an error. Both must count the same.
+FAILURES = [{"fail": True}, {"return_error": True}]
+
+
+@pytest.mark.parametrize("failure", FAILURES)
+async def test_dependent_is_skipped_when_every_dependency_failed(failure):
+    """If A fails, B (depends only on A) is skipped; C (independent) still runs."""
+    a = MockAgent("a", **failure)
     b = MockAgent("b", depends_on=["a"])
     c = MockAgent("c")
 
@@ -147,7 +158,34 @@ async def test_agent_failure_skips_dependents():
     assert "a" in result.failed
     assert "b" in result.failed
     assert result.results["b"].status == AgentStatus.error
+    assert result.results["b"].error == "Skipped: dependencies failed: a"
+    assert b.received_upstream is None
     assert result.results["c"].status == AgentStatus.success
+
+
+@pytest.mark.parametrize("failure", FAILURES)
+async def test_dependent_runs_as_partial_on_what_worked(failure):
+    a = MockAgent("a", **failure)
+    b = MockAgent("b")
+    c = MockAgent("c", depends_on=["a", "b"])
+
+    result = await execute_dag(_agents(a, b, c), {}, asyncio.Semaphore(10))
+
+    assert result.failed == {"a"}
+    assert set(c.received_upstream) == {"b"}
+    assert result.results["c"].status == AgentStatus.partial
+    assert result.results["c"].error == "Ran without: a"
+
+
+async def test_a_dependents_own_error_is_not_softened_to_partial():
+    a = MockAgent("a", fail=True)
+    b = MockAgent("b")
+    c = MockAgent("c", depends_on=["a", "b"], return_error=True)
+
+    result = await execute_dag(_agents(a, b, c), {}, asyncio.Semaphore(10))
+
+    assert result.results["c"].status == AgentStatus.error
+    assert "c" in result.failed
 
 
 async def test_soft_dependencies_missing_dep_ignored():

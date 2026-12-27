@@ -60,6 +60,7 @@ class FindingSummary(BaseModel):
 class BriefingSummary(BaseModel):
     agents_run: int
     agents_succeeded: int
+    agents_partial: int = 0  # runs saved before 0.0.5 don't have it
     agents_failed: int
     total_findings: int
     by_severity: dict[str, int]

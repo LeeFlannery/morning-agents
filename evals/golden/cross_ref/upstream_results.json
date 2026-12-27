@@ -78,6 +78,7 @@
           "metadata": {
             "tool_id": "github_pr",
             "pr_id": "312",
+            "pr_title": "Bump node to v22",
             "repo": "LeeFlannery/morning-agents",
             "url": "https://github.com/LeeFlannery/morning-agents/pull/312",
             "source": "github"
@@ -94,6 +95,7 @@
           "metadata": {
             "tool_id": "github_pr",
             "pr_id": "298",
+            "pr_title": "Add Redis caching",
             "repo": "LeeFlannery/hushcut",
             "url": "https://github.com/LeeFlannery/hushcut/pull/298",
             "source": "github"

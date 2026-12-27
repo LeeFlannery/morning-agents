@@ -49,14 +49,14 @@ Everything one agent returned.
 |---|---|---|
 | `agent_name` | `str` | Agent identifier |
 | `agent_display_name` | `str` | Display string with emoji |
-| `status` | `AgentStatus` | `success`, `partial` or `error` |
+| `status` | `AgentStatus` | `success`, `error`, or `partial` when an agent it depends on failed and it ran on the rest |
 | `started_at` | `AwareDatetime` | When the agent started |
 | `completed_at` | `AwareDatetime` | When it finished |
 | `duration_ms` | `int` | Wall time in milliseconds |
 | `findings` | `list[Finding]` | All findings |
 | `summary` | `Optional[FindingSummary]` | Computed by `compute_summary()` |
 | `tool_calls` | `list[ToolCall]` | MCP and Claude calls made |
-| `error` | `Optional[str]` | Error message when status is `error` |
+| `error` | `Optional[str]` | Error message when status is `error`; what was missing when it is `partial` |
 
 The DAG executor calls `compute_summary()` after `agent.run()` returns.
 
@@ -116,6 +116,7 @@ class FindingSummary(BaseModel):
 class BriefingSummary(BaseModel):
     agents_run: int
     agents_succeeded: int
+    agents_partial: int = 0
     agents_failed: int
     total_findings: int
     by_severity: dict[str, int]

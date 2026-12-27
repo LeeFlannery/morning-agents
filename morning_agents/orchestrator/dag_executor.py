@@ -7,6 +7,8 @@ from datetime import datetime, timezone
 from graphlib import CycleError, TopologicalSorter
 from typing import TYPE_CHECKING
 
+from morning_agents.contracts.models import AgentStatus
+
 if TYPE_CHECKING:
     from mcp import ClientSession
 
@@ -28,7 +30,7 @@ class DAGExecutionResult:
 
 
 def _make_error_result(agent: "BaseAgent", error_msg: str) -> "AgentResult":
-    from morning_agents.contracts.models import AgentResult, AgentStatus, FindingSummary
+    from morning_agents.contracts.models import AgentResult, FindingSummary
 
     now = datetime.now(tz=timezone.utc)
     return AgentResult(
@@ -58,8 +60,12 @@ async def execute_dag(
     raising an error.
 
     Agents at the same depth tier run concurrently. Each agent receives the
-    completed results of its dependencies as `upstream`. If an agent fails,
-    its dependents are skipped but the rest of the run continues.
+    results of the dependencies that worked as `upstream`.
+
+    A dependency fails by raising or by returning `AgentStatus.error`; both
+    count the same. If some of an agent's dependencies fail, it runs on the
+    rest and its result is marked `partial`. If all of them fail, it is skipped
+    and marked as an error. The rest of the run continues either way.
     """
     # Soft deps: only wait for agents that are actually in this run
     graph = {
@@ -87,12 +93,13 @@ async def execute_dag(
         async def run_one(name: str) -> None:
             agent = agents[name]
 
-            # Skip if any active dependency failed
-            failed_deps = {dep for dep in agent.depends_on if dep in agents and dep in failed}
-            if failed_deps:
+            # Nothing to work from if every active dependency failed
+            active_deps = [dep for dep in agent.depends_on if dep in agents]
+            failed_deps = sorted(dep for dep in active_deps if dep in failed)
+            if failed_deps and len(failed_deps) == len(active_deps):
                 logger.warning("Skipping '%s': dependencies failed: %s", name, failed_deps)
                 results[name] = _make_error_result(
-                    agent, f"Skipped: dependencies failed: {', '.join(sorted(failed_deps))}"
+                    agent, f"Skipped: dependencies failed: {', '.join(failed_deps)}"
                 )
                 failed.add(name)
                 sorter.done(name)
@@ -108,15 +115,20 @@ async def execute_dag(
                 sorter.done(name)
                 return
 
-            # Build upstream dict from completed dependencies
+            # Hand over only the dependencies that worked
             upstream = None
             if agent.depends_on:
-                upstream = {dep: results[dep] for dep in agent.depends_on if dep in results}
+                upstream = {dep: results[dep] for dep in active_deps if dep not in failed}
 
             try:
                 async with semaphore:
                     result = await agent.run(sessions, upstream)
                 result.compute_summary()
+                if result.status == AgentStatus.error:
+                    failed.add(name)
+                elif failed_deps:
+                    result.status = AgentStatus.partial
+                    result.error = f"Ran without: {', '.join(failed_deps)}"
                 results[name] = result
                 logger.info(
                     "Agent '%s' completed: %s (%dms, %d findings)",

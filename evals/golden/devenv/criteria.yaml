@@ -1,26 +1,16 @@
 agent: devenv
-description: "DevEnv correctly classifies dev tool version freshness"
+description: "DevEnv's written advice fits each tool"
 
+# Versions, jumps, severities and tool coverage are set by code and checked in
+# evals/test_frozen_facts.py. The judge grades only what Claude writes.
 checks:
-  - id: "xcode-major"
-    description: "Xcode 15.4 → 16.2 is a major upgrade and should be action_needed"
-    expected:
-      finding_mentions: ["xcode", "Xcode"]
-      severity: "action_needed"
+  - id: "major-upgrades-explained"
+    description: "The details on Xcode (15.4 → 16.2) and Node.js (20.11.0 → 22.14.0) each make clear that this is a major upgrade, or tell the reader to check compatibility or plan for it. Fail if either is empty, or calls the upgrade trivial."
 
-  - id: "node-major"
-    description: "Node 20 → 22 is a major upgrade and should be action_needed"
-    expected:
-      finding_mentions: ["node", "Node"]
-      severity: "action_needed"
+  - id: "python-is-more-than-a-patch"
+    description: "The detail on Python (3.11.8 → 3.13.2) treats this as more than a patch, for example by calling it a minor version upgrade or by mentioning new versions, features or compatibility. Fail if it is empty, calls it a patch, or says Python is current."
+    finding_match:
+      metadata_tool_id: "python"
 
-  - id: "python-needs-update"
-    description: "Python 3.11.8 → 3.13.2 is a significant upgrade. A finding should exist mentioning Python with severity warning or action_needed (not info, since 3.11 → 3.13 is more than a patch)."
-    expected:
-      finding_mentions: ["python", "Python"]
-      severity_at_least: "warning"
-
-  - id: "all-tools-covered"
-    description: "All four tools (xcode, vscode, node, python) should have findings"
-    expected:
-      min_findings: 4
+  - id: "details-match-their-tools"
+    description: "Each of the four details is about the tool its finding names, and none gives an installed or latest version that contradicts the input. Shortened versions such as 20 or 3.13 are fine."

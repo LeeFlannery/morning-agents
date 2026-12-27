@@ -17,7 +17,7 @@ from morning_agents.contracts.models import (
     Severity,
     ToolCall,
 )
-from morning_agents.skills.mcp_utils import call_tool, extract_json, parse_failure_message, parse_tool_result, strip_fences
+from morning_agents.skills.mcp_utils import call_tool, extract_json, parse_failure_message, parse_tool_result
 from morning_agents.skills.semver import classify
 from morning_agents.skills.severity import from_version_jump
 from morning_agents.skills.timing import elapsed_ms, ms_timer
@@ -48,7 +48,7 @@ class BrewmasterAgent(BaseAgent):
             'When a package already has a "jump" field, it was computed from the versions: '
             "use that value and keep your detail consistent with it. "
             "Always respond with valid JSON matching this shape:\n"
-            '{"findings": [{"package": str, "current": str, "latest": str, '
+            '{"findings": [{"package": str, '
             '"jump": "patch"|"minor"|"major"|"unknown", "detail": str}], '
             '"doctor_warnings": [str]}'
         )
@@ -96,7 +96,9 @@ class BrewmasterAgent(BaseAgent):
             return pkg if jump == "unknown" else {**pkg, "jump": jump}
 
         for_claude = [_for_claude(p) for p in all_packages]
-        batches = [for_claude[i:i + BATCH_SIZE] for i in range(0, len(for_claude), BATCH_SIZE)] or [[]]
+        batches = [for_claude[i:i + BATCH_SIZE] for i in range(0, len(for_claude), BATCH_SIZE)]
+        if not batches and tool_warnings:
+            batches = [[]]  # nothing outdated, but the warnings still need wording
 
         def _prompt(index: int, batch: list[dict]) -> str:
             content = f"Outdated packages ({len(batch)} in this batch):\n" + json.dumps(batch, indent=2)
@@ -157,7 +159,7 @@ class BrewmasterAgent(BaseAgent):
                 category="safe_upgrade" if severity == Severity.info else "outdated_package",
                 severity=severity,
                 title=f"{name}: {current} → {latest} ({jump})",
-                detail=item.get("detail", ""),
+                detail=str(item.get("detail") or ""),
                 metadata={
                     "tool_id": name.lower(),
                     "package": name,
@@ -169,15 +171,21 @@ class BrewmasterAgent(BaseAgent):
                 timestamp=now,
             ))
 
-        # Claude's wording when it gave any; brew doctor's own text otherwise.
-        for i, warning in enumerate(claude_warnings or tool_warnings, start=1):
+        # ── Step 6: one Finding per brew doctor warning ───────────────────────
+        # The title is brew doctor's own text. Claude's wording is used only when
+        # it gave one per warning, so there is no doubt which is which.
+        if not tool_warnings and doctor.get("healthy") is not True:
+            tool_warnings = ["brew doctor did not report a healthy system. Run it yourself to see why."]
+        details = claude_warnings if len(claude_warnings) == len(tool_warnings) else tool_warnings
+        for i, (warning, detail) in enumerate(zip(tool_warnings, details), start=1):
+            headline = (warning.splitlines() or [""])[0].removeprefix("Warning: ")
             findings.append(Finding(
                 id=f"brew-doc-{i:03d}",
                 source_agent=self.name,
                 category="doctor_warning",
                 severity=Severity.warning,
-                title=f"brew doctor: {warning[:60]}{'...' if len(warning) > 60 else ''}",
-                detail=warning,
+                title=f"brew doctor: {headline[:60]}{'...' if len(headline) > 60 else ''}",
+                detail=detail,
                 metadata={"tool_id": "brew_doctor", "source": "brew_doctor"},
                 timestamp=now,
             ))

@@ -35,7 +35,7 @@ class MyAgent(BaseAgent):
         return (
             "You are a specialist. "
             "Always respond with valid JSON matching this shape:\n"
-            '{"findings": [{"title": str, "detail": str, "severity": "info"|"warning"|"action_needed"}]}'
+            '{"findings": [{"name": str, "detail": str, "severity": "info"|"warning"|"action_needed"}]}'
         )
 
     async def run(self, sessions: dict[str, ClientSession], upstream: dict | None = None) -> AgentResult:
@@ -80,14 +80,18 @@ class MyAgent(BaseAgent):
 
         now = datetime.now(tz=timezone.utc)
 
-        for i, item in enumerate(parsed.get("findings", []), start=1):
+        # 4. One finding per item the tool reported. Loop over the tool's list,
+        #    not Claude's, so an item Claude skips can't become an all-clear.
+        assessed = {str(f.get("name")): f for f in parsed.get("findings", [])}
+        for i, item in enumerate(data["items"], start=1):
+            advice = assessed.get(item["name"], {})
             findings.append(Finding(
                 id=f"my_agent-{i:03d}",
                 source_agent=self.name,
                 category="some_category",
-                severity=Severity(item.get("severity", "info")),
-                title=item.get("title", "?"),
-                detail=item.get("detail", ""),
+                severity=Severity(advice.get("severity", "warning")),
+                title=item["name"],
+                detail=str(advice.get("detail") or ""),
                 metadata={"tool_id": "my_tool_id"},   # always include tool_id
                 timestamp=now,
             ))
@@ -173,7 +177,7 @@ Rules only see agents that Cross-Reference depends on. To include yours, add its
 
 Give the agent a golden eval, so every pull request checks its output. [Evals](evals.md) explains how they work.
 
-**1. Freeze the tool output.** Save what each MCP tool returns as JSON in `evals/golden/my_agent/`. The file layout is up to your test, which loads the files and hands `MockMCPSession` a dict of tool name to output. Brewmaster's fixtures use one file per tool:
+**1. Freeze the tool output.** Save what each MCP tool returns in `evals/golden/my_agent/`, one JSON file per tool:
 
 ```json
 {
@@ -182,24 +186,29 @@ Give the agent a golden eval, so every pull request checks its output. [Evals](e
 }
 ```
 
-**2. Write the criteria** in `evals/golden/my_agent/criteria.yaml`:
+**2. Write the criteria** in `evals/golden/my_agent/criteria.yaml`. Grade what Claude writes. Check what your code decides, such as severities, in a free test like the ones in `evals/test_frozen_facts.py`.
 
 ```yaml
 agent: my_agent
-description: "My Agent flags major upgrades"
+description: "My Agent's written advice fits each upgrade"
 
 checks:
-  - id: "widget-major"
-    description: "widget 1.0.0 → 2.0.0 is a major upgrade and should be action_needed"
-    expected:
-      finding_mentions: ["widget"]
-      severity: "action_needed"
+  - id: "widget-major-caution"
+    description: "The detail on widget (1.0.0 → 2.0.0) tells the reader to check for breaking changes. Fail if it is empty or calls the upgrade safe."
 ```
 
-**3. Add the test** as `evals/test_golden_my_agent.py`. Copy `evals/test_golden_brewmaster.py` and change the agent, the fixture files and the session name. The file name matters: `evals/conftest.py` marks every `test_golden_*.py` as a golden eval, and CI runs those in the `golden-evals` check.
+**3. Add the suite** to `evals/suites.py` and to `JUDGED`:
+
+```python
+MY_AGENT = Suite("my_agent", "my_agent", "my-mcp")
+```
+
+The arguments are the fixture folder, the agent's name in `_AGENTS` in `cli.py`, and its MCP server. Pytest, the `golden-evals` check and `morning-agents eval` all pick it up from there.
+
+**4. Add a bad reply** to `BAD_REPLIES` in `evals/test_golden_agents.py` that breaks every criterion, to prove the judge can fail them.
 
 ```bash
-uv run --env-file .env pytest evals/test_golden_my_agent.py -s
+uv run --env-file .env pytest -m golden -k my_agent -s
 ```
 
 Tests that need no keys go in any other `evals/test_*.py` file and run in the `tests` check:
@@ -209,5 +218,3 @@ uv run pytest -m "not golden and not live"
 ```
 
 If you add a test that talks to a real MCP server, add its file name to `LIVE_FILES` in `evals/conftest.py` so CI skips it.
-
-`morning-agents eval` has its own list of suites in `_run_eval()` in `cli.py`. Add yours there if you want that command to run it.

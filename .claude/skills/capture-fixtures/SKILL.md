@@ -5,7 +5,7 @@ description: Freeze live MCP tool outputs as golden test fixtures for morning-ag
 
 Golden tests (`evals/test_golden_*.py`, run via `uv run morning-agents eval`) replay frozen MCP tool outputs through a real agent and grade the findings with an LLM judge. Fixtures live in `evals/golden/<agent>/`:
 
-- one JSON file per tool call, shape `{"tool": "<tool_name>", "output": {...}}` (a `captured_at` timestamp is fine as an extra key — tests only read `tool` and `output`)
+- one JSON file per tool call, shape `{"tool": "<tool_name>", "output": {...}}` . Optional keys: `captured_at` (ISO time with a timezone; `created_at` and `updated_at` in the output shift by the time since then) and `when_arguments_contain` (text that picks this file when the agent calls the tool more than once)
 - `criteria.yaml` — the judge's checks, written by hand against the frozen data
 
 ## Capture a fixture
@@ -26,7 +26,7 @@ Which tools each agent consumes: check the agent's `run()` in `morning_agents/ag
 
 ## After capturing
 
-1. Review the new JSON — live data changes, and `criteria.yaml` asserts against specific values (package names, versions, severities). Update `criteria.yaml` to match the new frozen data, or the judge will fail honest output.
+1. Review the new JSON. Live data changes, and `criteria.yaml`, `evals/test_frozen_facts.py` and `BAD_REPLIES` in `evals/test_golden_agents.py` name specific packages, versions and PRs. Update all three to match the new frozen data.
 2. Validate: `op run --env-file=op.env -- uv run morning-agents eval` (judge needs `ANTHROPIC_API_KEY`).
 3. Commit fixture + criteria changes together so the pair stays consistent.
 

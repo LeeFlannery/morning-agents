@@ -1,23 +1,9 @@
 """DevEnv must take versions from its tools, not from the model. No API calls."""
 from __future__ import annotations
 
-import json
-from types import SimpleNamespace
-
 import pytest
 
-from evals.mocks import MockMCPSession
-
-
-class FakeClient:
-    def __init__(self, findings: list[dict]) -> None:
-        text = json.dumps({"findings": findings})
-        reply = SimpleNamespace(content=[SimpleNamespace(type="text", text=text)], stop_reason="end_turn")
-
-        async def create(**kwargs):
-            return reply
-
-        self.messages = SimpleNamespace(create=create)
+from evals.mocks import FakeClaude, MockMCPSession
 
 
 @pytest.fixture
@@ -36,10 +22,11 @@ async def _node_finding(devenv, monkeypatch, node_tool: dict, claude_item: dict)
         "check_node_version": node_tool,
         "check_python_version": {"installed": "3.15.3", "latest": "3.15.3"},
     }
-    monkeypatch.setattr(devenv, "_client", FakeClient([{"tool": "Node.js", "tool_id": "node", **claude_item}]))
+    monkeypatch.setattr(devenv, "_client", FakeClaude({"findings": [{"tool": "Node.js", "tool_id": "node", **claude_item}]}))
     result = await devenv.DevEnvAgent().run({"devenv-mcp": MockMCPSession(fixtures)})
     assert result.status.value == "success"
-    return result.findings[0]
+    assert [f.metadata["tool_id"] for f in result.findings] == ["xcode", "vscode", "node", "python"]
+    return result.findings[2]
 
 
 async def test_unknown_latest_is_not_called_a_patch(devenv, monkeypatch) -> None:

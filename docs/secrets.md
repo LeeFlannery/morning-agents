@@ -141,7 +141,8 @@ Each failed agent shows an `ERROR:` line in the briefing.
 | `AuthenticationError` with `401` and `invalid x-api-key`, on every agent that calls Claude | Anthropic did not accept `ANTHROPIC_API_KEY`. It is mistyped, revoked or expired. | Create a new key and update it where your run reads it from. |
 | `Could not resolve authentication method` | `ANTHROPIC_API_KEY` is not set at all. | Check that you started morning-agents through one of the methods above. |
 | `GitHub search failed:` followed by GitHub's message, such as `Bad credentials` | GitHub did not accept `GITHUB_TOKEN`. | Create a new token with `repo` and `read:org`. |
-| `Skipped: dependencies failed` on Cross-Reference | An agent it depends on failed. | Fix the agents above it. |
+| `PARTIAL: Ran without:` on Cross-Reference | The agents it names failed, so it used the rest. | Fix the agents it names. |
+| `Skipped: dependencies failed` on Cross-Reference | Every agent it depends on failed. | Fix the agents above it. |
 
 With a secret manager, check that the reference points at the item you updated. A new key saved under a different item or field name is the usual cause of a 401 right after rotating a key.
 

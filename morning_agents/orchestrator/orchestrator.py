@@ -109,6 +109,7 @@ class Orchestrator:
             summary=BriefingSummary(
                 agents_run=len(all_results),
                 agents_succeeded=sum(1 for r in all_results if r.status == AgentStatus.success),
+                agents_partial=sum(1 for r in all_results if r.status == AgentStatus.partial),
                 agents_failed=sum(1 for r in all_results if r.status == AgentStatus.error),
                 total_findings=len(all_findings),
                 by_severity=by_severity,

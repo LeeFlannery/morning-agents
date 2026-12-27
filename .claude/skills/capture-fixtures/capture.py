@@ -1,8 +1,8 @@
 """Capture a live MCP tool output as a golden fixture JSON file.
 
 Spawns one MCP server from SERVER_REGISTRY, calls one tool, and writes
-{"tool", "captured_at", "output"} to --out. Golden tests only read the
-"tool" and "output" keys, so captured_at is informational.
+{"tool", "captured_at", "output"} to --out. When the golden tests load it,
+created_at and updated_at in the output move by the time since captured_at.
 
 Run from the repo root (server commands use repo-relative paths):
 

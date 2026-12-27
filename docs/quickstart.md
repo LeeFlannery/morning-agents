@@ -61,7 +61,8 @@ The exit code is `1` if any agent reported an error.
 |---|---|
 | `401` and `invalid x-api-key` | Anthropic rejected the key. See [When a key is rejected](secrets.md#when-a-key-is-rejected). |
 | `MCP servers unavailable` | You are outside the repo folder, or Bun or `github-mcp-server` is not installed. |
-| `Skipped: dependencies failed` on Cross-Reference | Another agent failed. Fix that one. |
+| `PARTIAL: Ran without:` on Cross-Reference | The agents it names failed. It used the rest. Fix those agents. |
+| `Skipped: dependencies failed` on Cross-Reference | Every other agent failed. Fix those first. |
 
 ## 4. Optional: install the CLI globally
 
