@@ -1075,6 +1075,7 @@
     <span class="n">display_name</span> <span class="o">=</span> <span class="s2">"🔥 My Agent"</span>
     <span class="n">mcp_servers</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"some-mcp"</span><span class="p">]</span>          <span class="c1"># must match SERVER_REGISTRY keys</span>
     <span class="n">depends_on</span> <span class="o">=</span> <span class="p">[]</span>                     <span class="c1"># optional: list of agent names to wait for</span>
+    <span class="n">required_env</span> <span class="o">=</span> <span class="p">[]</span>                   <span class="c1"># optional: variables it can't run without</span>
     <span class="n">model</span> <span class="o">=</span> <span class="n">HAIKU</span>                       <span class="c1"># optional: defaults to MODEL (Sonnet)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">get_system_prompt</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>

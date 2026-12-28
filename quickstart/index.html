@@ -1177,6 +1177,10 @@ uv<span class="w"> </span>run<span class="w"> </span>--env-file<span class="w"> 
 </thead>
 <tbody>
 <tr>
+<td><code>ANTHROPIC_API_KEY not set</code>, or the same for <code>GITHUB_TOKEN</code> or <code>GITHUB_USERNAME</code></td>
+<td>The variable is missing from the environment. morning-agents does not read <code>.env</code> by itself.</td>
+</tr>
+<tr>
 <td><code>401</code> and <code>invalid x-api-key</code></td>
 <td>Anthropic rejected the key. See <a href="../secrets/#when-a-key-is-rejected">When a key is rejected</a>.</td>
 </tr>

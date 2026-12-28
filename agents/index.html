@@ -1041,7 +1041,7 @@
 <li><code>list_outdated</code>: outdated packages with installed and latest versions</li>
 <li><code>get_doctor_status</code>: <code>brew doctor</code> warnings</li>
 </ul>
-<p>The packages go to Claude in batches of 20 for a short assessment of each, so a long list can't overrun the reply limit. Each finding is built from Homebrew's own name and versions, and <code>semver.classify()</code> decides the jump. Claude supplies the <code>detail</code> text, and the jump only when the versions aren't semver. A package Claude skips is still reported.</p>
+<p>The packages go to Claude in batches of 20 for a short assessment of each, so a long list can't overrun the reply limit. Each finding is built from Homebrew's own name and versions, and <code>semver.classify()</code> decides the jump. Claude supplies the <code>detail</code> text, and the jump only when the versions aren't semver. A package Claude skips is still reported. Advice on a <code>brew doctor</code> warning is matched to it by ID, and a warning without advice shows Homebrew's own text.</p>
 <p>If <code>list_outdated</code> returns an error, the agent reports an error, not an all-clear. The all-clear also needs <code>brew doctor</code> to report a healthy system.</p>
 <p>Finding metadata:</p>
 <table>
@@ -1095,7 +1095,8 @@
 <p>There is always one finding per tool, built from the versions the tool reported, and <code>semver.classify()</code> decides the jump. Claude supplies the <code>detail</code> text, and the jump only when the versions aren't semver. A tool Claude skips is still reported. When a tool can't report a latest version, the finding says <code>unknown</code> and has the category <code>version_unknown</code>.</p>
 <p>Things to know about the server:</p>
 <ul>
-<li>It looks for tools on a fixed PATH: <code>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</code>. Node or Python installed through nvm, pyenv, asdf or mise is reported as not installed, or as the system copy. <code>homebrew-mcp</code> uses your own PATH first, because <code>brew doctor</code> reports on it.</li>
+<li>It looks for tools on your own PATH first, then in <code>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</code>, and so does <code>homebrew-mcp</code>. This project's <code>.venv</code>, which <code>uv run</code> puts on the PATH, is left out. Tools from nvm, pyenv, asdf or mise are found when the shell you start from has them on its PATH.</li>
+<li>A tool that isn't installed is reported as <code>not_installed</code>. A check that fails gives that tool <code>unknown</code> versions and the reason, and the other tools are still reported. The agent fails only if every check does.</li>
 <li>It looks up latest versions online, from xcodereleases.com, the GitHub API, nodejs.org and endoflife.date, with an 8 second timeout each.</li>
 <li>For Node, "latest" is the latest LTS.</li>
 </ul>
@@ -1141,14 +1142,14 @@
 <li><strong>Model:</strong> <code>claude-sonnet-4-6</code></li>
 <li><strong>Display name:</strong> <code>🔀 PR Queue</code></li>
 </ul>
-<p>Finds GitHub pull requests that need you. Calls <code>search_pull_requests</code> twice at the same time, 20 results each:</p>
+<p>Finds GitHub pull requests that need you. Calls <code>search_pull_requests</code> twice at the same time, 20 results each. If there are more, a finding says how many are not shown:</p>
 <ul>
 <li><code>is:pr is:open review-requested:&lt;user&gt;</code>: waiting on your review</li>
 <li><code>is:pr is:open author:&lt;user&gt;</code>: your own open pull requests</li>
 </ul>
-<p><code>&lt;user&gt;</code> is <code>GITHUB_USERNAME</code>.</p>
+<p><code>&lt;user&gt;</code> is <code>GITHUB_USERNAME</code>. The agent needs it and <code>GITHUB_TOKEN</code>, and reports an error without them.</p>
 <p>If a search fails, for example because GitHub rejects the token, the agent reports an error with GitHub's message. Only a search that succeeds with no results is an all-clear, and then Claude is not called.</p>
-<p>Timestamps get a relative form such as <code>"3 days ago"</code> from <code>time_context.relative_time()</code> before the pull requests go to Claude, which sets the priority of each and writes the <code>detail</code>. Every pull request GitHub returned gets a finding, even one Claude skips, and its repo, number, title and link come from GitHub. Claude is told it has no CI results, review comments or diffs, because the agent does not fetch them.</p>
+<p>Timestamps get a relative form such as <code>"3 days ago"</code> from <code>time_context.relative_time()</code> before the pull requests go to Claude, each named as <code>owner/repo#number</code>. Claude gets the title, link, author, dates, labels and draft state. It sets the priority of each and writes the <code>detail</code>. Every pull request GitHub returned gets a finding, even one Claude skips, and its repo, number, title and link come from GitHub. Claude is told it has no CI results, review comments or diffs, because the agent does not fetch them.</p>
 <p>Finding metadata:</p>
 <table>
 <thead>

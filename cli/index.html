@@ -1242,7 +1242,7 @@ uv<span class="w"> </span>run<span class="w"> </span>morning-agents<span class="
 </tr>
 </tbody>
 </table>
-<p>A run ID that doesn't exist ends in a Python traceback (<code>FileNotFoundError</code>).</p>
+<p>It also exits <code>1</code> if a run doesn't exist.</p>
 <p><code>eval</code> and <code>diff</code> use the <code>evals</code> package, which is not part of the global install, so run them with <code>uv run</code> from the repo folder.</p>
 <h2 id="runs-directory">Runs directory<a class="headerlink" href="#runs-directory" title="Permanent link">&para;</a></h2>
 <p>Saved runs live in <code>runs/</code>, relative to the working directory:</p>
@@ -1257,6 +1257,7 @@ uv<span class="w"> </span>run<span class="w"> </span>morning-agents<span class="
 bun<span class="w"> </span>install
 bun<span class="w"> </span>dev
 </code></pre></div>
+<p>Vite runs on Node, and needs 20.19 or later, or 22.12 or later. If <code>bun dev</code> fails with <code>Unexpected token</code>, your shell has an older Node first: run <code>nvm use 22</code>, or the same in your version manager.</p>
 <p>Open <code>http://localhost:5173</code>. It reads <code>runs/</code> through the Vite dev server, so it works under <code>bun dev</code> only.</p>
 
 
