@@ -1,23 +1,12 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { run } from "../exec";
 import { version } from "../package.json";
 
 const server = new McpServer({
   name: "devenv-mcp",
   version,
 });
-
-const ENV = { ...process.env, PATH: "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin" };
-
-async function spawnCmd(cmd: string, args: string[]): Promise<{ stdout: string; stderr: string; ok: boolean }> {
-  const proc = Bun.spawn([cmd, ...args], { env: ENV, stderr: "pipe" });
-  const [stdout, stderr] = await Promise.all([
-    new Response(proc.stdout).text(),
-    new Response(proc.stderr).text(),
-  ]);
-  const code = await proc.exited;
-  return { stdout: stdout.trim(), stderr: stderr.trim(), ok: code === 0 };
-}
 
 async function fetchJson<T>(url: string): Promise<T | null> {
   try {
@@ -40,8 +29,8 @@ server.tool(
   {},
   async () => {
     const [xcodeResult, selectResult, xcodeData] = await Promise.all([
-      spawnCmd("xcodebuild", ["-version"]),
-      spawnCmd("xcode-select", ["-p"]),
+      run("xcodebuild", ["-version"]),
+      run("xcode-select", ["-p"]),
       fetchJson<Array<{ version: { release: { release: boolean }; number: string } }>>(
         "https://xcodereleases.com/data.json"
       ),
@@ -59,7 +48,7 @@ server.tool(
       if (stable?.version?.number) latest = stable.version.number;
     }
 
-    const cli_tools_installed = selectResult.ok && selectResult.stdout.length > 0;
+    const cli_tools_installed = selectResult.ok && selectResult.stdout.trim().length > 0;
 
     return {
       content: [{ type: "text", text: JSON.stringify({ installed, latest, cli_tools_installed }) }],
@@ -75,7 +64,7 @@ server.tool(
   {},
   async () => {
     const [codeResult, release] = await Promise.all([
-      spawnCmd("code", ["--version"]),
+      run("code", ["--version"]),
       fetchJson<{ tag_name: string }>(
         "https://api.github.com/repos/microsoft/vscode/releases/latest"
       ),
@@ -103,7 +92,7 @@ server.tool(
   {},
   async () => {
     const [nodeResult, releases] = await Promise.all([
-      spawnCmd("node", ["--version"]),
+      run("node", ["--version"]),
       fetchJson<Array<{ version: string; lts: string | false }>>(
         "https://nodejs.org/dist/index.json"
       ),
@@ -111,7 +100,7 @@ server.tool(
 
     let installed = "not_installed";
     if (nodeResult.ok) {
-      installed = nodeResult.stdout.replace(/^v/, "");
+      installed = nodeResult.stdout.trim().replace(/^v/, "");
     }
 
     let latest_lts = "unknown";
@@ -134,7 +123,7 @@ server.tool(
   {},
   async () => {
     const [pyResult, eolData] = await Promise.all([
-      spawnCmd("python3", ["--version"]),
+      run("python3", ["--version"]),
       fetchJson<Array<{ cycle: string; latest: string; eol: string }>>(
         "https://endoflife.date/api/python.json"
       ),

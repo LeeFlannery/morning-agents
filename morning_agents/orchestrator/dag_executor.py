@@ -7,7 +7,10 @@ from datetime import datetime, timezone
 from graphlib import CycleError, TopologicalSorter
 from typing import TYPE_CHECKING
 
+import anthropic
+
 from morning_agents.contracts.models import AgentStatus
+from morning_agents.skills.mcp_utils import ToolError
 
 if TYPE_CHECKING:
     from mcp import ClientSession
@@ -27,6 +30,17 @@ class DAGExecutionResult:
     results: dict[str, "AgentResult"]
     tiers: list[list[str]]
     failed: set[str] = field(default_factory=set)
+
+
+def _expected_error(e: Exception) -> str | None:
+    """What to tell the user about a failure outside our code, or None if `e` looks like a bug."""
+    if isinstance(e, TypeError) and "Could not resolve authentication method" in str(e):
+        return "ANTHROPIC_API_KEY not set"
+    if isinstance(e, anthropic.APIError):
+        return f"Claude API: {e}"
+    if isinstance(e, ToolError):
+        return str(e)
+    return None
 
 
 def _make_error_result(agent: "BaseAgent", error_msg: str) -> "AgentResult":
@@ -105,10 +119,14 @@ async def execute_dag(
                 sorter.done(name)
                 return
 
-            # Check required MCP sessions are available
+            # Check its environment variables are set and its MCP sessions are available
+            missing_env = agent.missing_env()
             missing_sessions = set(agent.mcp_servers) - set(sessions.keys())
-            if missing_sessions:
-                msg = f"MCP servers unavailable: {', '.join(sorted(missing_sessions))}"
+            if missing_env or missing_sessions:
+                msg = (
+                    f"{' and '.join(missing_env)} not set" if missing_env
+                    else f"MCP servers unavailable: {', '.join(sorted(missing_sessions))}"
+                )
                 logger.error("Agent '%s': %s", name, msg)
                 results[name] = _make_error_result(agent, msg)
                 failed.add(name)
@@ -143,8 +161,12 @@ async def execute_dag(
                 results[name] = _make_error_result(agent, msg)
                 failed.add(name)
             except Exception as e:
-                msg = f"Unhandled error: {type(e).__name__}: {e}"
-                logger.error("Agent '%s' raised: %s", name, e, exc_info=True)
+                msg = _expected_error(e)
+                if msg:
+                    logger.error("Agent '%s': %s", name, msg)
+                else:
+                    msg = f"Unhandled error: {type(e).__name__}: {e}"
+                    logger.error("Agent '%s' raised: %s", name, e, exc_info=True)
                 results[name] = _make_error_result(agent, msg)
                 failed.add(name)
             finally:

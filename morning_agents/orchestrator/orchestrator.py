@@ -58,7 +58,7 @@ class Orchestrator:
             cls.name: cls(resources=resources) for cls in self.agent_classes
         }
 
-        needed = {s for agent in agents.values() for s in agent.mcp_servers}
+        needed = {s for agent in agents.values() if not agent.missing_env() for s in agent.mcp_servers}
         await server_manager.start_servers(needed)
 
         try:

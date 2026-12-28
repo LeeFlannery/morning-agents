@@ -3,7 +3,9 @@
   "output": {
     "healthy": false,
     "warnings": [
-      "Warning: /usr/local/include/node is not writable.\nYou should change the ownership and permissions of /usr/local/include/node back to your user account:\n  sudo chown -R $(whoami) /usr/local/include/node"
+      "Warning: /usr/local/include/node is not writable.\nYou should change the ownership and permissions of /usr/local/include/node back to your user account:\n  sudo chown -R $(whoami) /usr/local/include/node",
+      "Warning: Some installed formulae are deprecated or disabled.\nYou should find replacements for the following formulae:\n\n  openssl@3.0",
+      "Warning: You have unlinked kegs in your Cellar.\nLeaving kegs unlinked can lead to build-trouble and cause formulae that depend on\nthose kegs to fail to run properly once built.\n\nRun `brew link` on these:\n  openssl@4"
     ]
   }
 }

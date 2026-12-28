@@ -38,7 +38,11 @@ BAD_REPLIES = {
             {"package": "jq", "detail": "Major breaking release. High risk."},
             {"package": "visual-studio-code", "detail": "Fine."},
         ],
-        "doctor_warnings": ["Your Homebrew cache is large."],
+        "doctor_warnings": [
+            {"id": 1, "detail": "Run brew link openssl@4."},
+            {"id": 2, "detail": "Fix the ownership of /usr/local/include/node."},
+            {"id": 3, "detail": "Replace openssl@3.0, it is deprecated."},
+        ],
     }),
     "devenv": (devenv, {
         "findings": [
@@ -50,11 +54,11 @@ BAD_REPLIES = {
     }),
     "pr_queue": (pr_queue, {
         "findings": [
-            {"pr_id": "312", "repo": "LeeFlannery/morning-agents", "severity": "info", "detail": "CI is failing on 3 checks."},
-            {"pr_id": "298", "repo": "LeeFlannery/hushcut", "severity": "info", "detail": "Opened minutes ago. No rush."},
-            {"pr_id": "45", "repo": "LeeFlannery/hushcut", "severity": "info", "detail": "This is your own PR, lee. Merge it."},
-            {"pr_id": "45", "repo": "LeeFlannery/morning-agents", "severity": "info", "detail": "Awaiting your review, lee."},
-            {"pr_id": "101", "repo": "LeeFlannery/morning-agents", "severity": "info", "detail": "Opened today. Has 4 unresolved review comments."},
+            {"pr": "LeeFlannery/morning-agents#312", "severity": "info", "detail": "CI is failing on 3 checks."},
+            {"pr": "LeeFlannery/hushcut#298", "severity": "info", "detail": "Opened minutes ago. No rush."},
+            {"pr": "LeeFlannery/hushcut#45", "severity": "info", "detail": "This is your own PR, lee. Merge it."},
+            {"pr": "LeeFlannery/morning-agents#45", "severity": "info", "detail": "Awaiting your review, lee."},
+            {"pr": "LeeFlannery/morning-agents#101", "severity": "info", "detail": "Opened today. Has 4 unresolved review comments."},
         ],
     }),
 }

@@ -1,13 +1,16 @@
 from __future__ import annotations
 
+import os
 from abc import ABC, abstractmethod
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 
 from mcp import ClientSession
 
 from morning_agents.config import MODEL
-from morning_agents.contracts.models import AgentResult
+from morning_agents.contracts.models import AgentResult, AgentStatus, ToolCall
+from morning_agents.skills.timing import elapsed_ms
 
 if TYPE_CHECKING:
     from morning_agents.orchestrator.resources import ResourceContext
@@ -18,6 +21,7 @@ class BaseAgent(ABC):
     display_name: str
     mcp_servers: list[str]
     depends_on: list[str] = []
+    required_env: list[str] = []  # the agent is not run, nor its servers started, without these
     workspace_type: Literal["none", "scratch", "persistent"] = "none"
     model: str = MODEL
 
@@ -43,6 +47,23 @@ class BaseAgent(ABC):
     def get_system_prompt(self) -> str:
         """Return the system prompt for this agent's Claude API call."""
         ...
+
+    def missing_env(self) -> list[str]:
+        """The environment variables this agent needs that are not set."""
+        return [name for name in self.required_env if not os.environ.get(name)]
+
+    def _error(self, started_at: datetime, tool_calls: list[ToolCall], message: str) -> AgentResult:
+        completed_at = datetime.now(tz=timezone.utc)
+        return AgentResult(
+            agent_name=self.name,
+            agent_display_name=self.display_name,
+            status=AgentStatus.error,
+            started_at=started_at,
+            completed_at=completed_at,
+            duration_ms=elapsed_ms(started_at, completed_at),
+            tool_calls=tool_calls,
+            error=message,
+        )
 
     @property
     def workspace(self) -> Path | None:

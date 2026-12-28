@@ -140,14 +140,18 @@ def last():
     _render(b)
 
 
+def _load_run(run_id: str) -> BriefingOutput:
+    try:
+        return load_briefing(RUNS_DIR / f"{run_id}.json")
+    except FileNotFoundError:
+        console.print(f"[red]Run not found:[/red] {escape(run_id)}")
+        raise typer.Exit(1) from None
+
+
 @app.command()
 def show(run_id: str):
     """Show a specific briefing run by ID."""
-    try:
-        _render(load_briefing(RUNS_DIR / f"{run_id}.json"))
-    except FileNotFoundError:
-        console.print(f"[red]Run not found:[/red] {run_id}")
-        raise typer.Exit(1)
+    _render(_load_run(run_id))
 
 
 @app.command(name="eval")
@@ -181,10 +185,10 @@ def diff_runs(
     """Compare two briefing runs for regressions."""
     from evals.regression import detect_regressions
 
-    baseline = load_briefing(RUNS_DIR / f"{run_a}.json")
+    baseline = _load_run(run_a)
 
     if run_b:
-        current = load_briefing(RUNS_DIR / f"{run_b}.json")
+        current = _load_run(run_b)
         current_id = run_b
     else:
         current = get_latest_run()

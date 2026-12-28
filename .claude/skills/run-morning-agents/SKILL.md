@@ -29,7 +29,7 @@ The smoke driver is the first thing to run after any change:
 .claude/skills/run-morning-agents/smoke.sh
 ```
 
-It runs the no-secrets unit tests, exercises `morning-agents history`, spawns the real `devenv-mcp` Bun server through the orchestrator (one agent, `--no-persist`), then boots the dashboard on port 5199, checks `/api/runs` returns JSON and the index page serves. Ends with `SMOKE PASS`. Takes ~15s. Without `ANTHROPIC_API_KEY` the devenv agent reports `status: error` ("Could not resolve authentication method"); that still proves the DAG executor, ServerManager, and stdio handshake work, and the script treats it as pass.
+It runs the no-secrets unit tests, exercises `morning-agents history`, spawns the real `devenv-mcp` Bun server through the orchestrator (one agent, `--no-persist`), then boots the dashboard on port 5199, checks `/api/runs` returns JSON and the index page serves. Ends with `SMOKE PASS`. Takes ~15s. Without `ANTHROPIC_API_KEY` the devenv agent reports `status: error` ("ANTHROPIC_API_KEY not set"); that still proves the DAG executor, ServerManager, and stdio handshake work, and the script treats it as pass.
 
 ### CLI read paths (no secrets, instant)
 
@@ -89,5 +89,5 @@ uv run pytest evals/test_persistence.py evals/test_cross_reference.py \
 ## Troubleshooting
 
 - **`[ERROR] account is not signed in` from `op`**: 1Password CLI session expired. `op signin` interactively (cannot be done by an agent), then retry `op run ...`.
-- **Agent `status: error` with `Could not resolve authentication method. Expected either api_key or auth_token...`**: no `ANTHROPIC_API_KEY` in env. Expected without `op run`; the orchestrator and MCP servers still ran fine.
+- **Agent `status: error` with `ANTHROPIC_API_KEY not set`**: no `ANTHROPIC_API_KEY` in env. Expected without `op run`; the orchestrator and MCP servers still ran fine.
 - **`pr_queue` errors `MCP servers unavailable: github-mcp`**: no `GITHUB_TOKEN` in env, so the Go server died at startup. Run under `op run --env-file=op.env -- ...` or test with `-a devenv` / `-a brewmaster` instead.

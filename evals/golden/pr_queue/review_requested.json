@@ -6,6 +6,7 @@
     "total_count": 3,
     "items": [
       {
+        "id": 7315879101,
         "number": 312,
         "title": "Bump node to v22",
         "state": "open",
@@ -20,6 +21,7 @@
         "labels": []
       },
       {
+        "id": 7315879102,
         "number": 298,
         "title": "Add Redis caching layer",
         "state": "open",
@@ -34,6 +36,7 @@
         "labels": []
       },
       {
+        "id": 7315879103,
         "number": 45,
         "title": "Fix cache key collision",
         "state": "open",

@@ -17,7 +17,7 @@ Ways to set them:
 - [Doppler](#doppler)
 - [HashiCorp Vault](#hashicorp-vault)
 
-Set `GITHUB_USERNAME`. Without it, PR Queue searches every open pull request on GitHub and reports no error.
+Without `GITHUB_USERNAME`, PR Queue reports an error. It can't search for your pull requests without your name.
 
 ## Get the keys
 
@@ -139,7 +139,7 @@ Each failed agent shows an `ERROR:` line in the briefing.
 | What you see | What it means | Fix |
 |---|---|---|
 | `AuthenticationError` with `401` and `invalid x-api-key`, on every agent that calls Claude | Anthropic did not accept `ANTHROPIC_API_KEY`. It is mistyped, revoked or expired. | Create a new key and update it where your run reads it from. |
-| `Could not resolve authentication method` | `ANTHROPIC_API_KEY` is not set at all. | Check that you started morning-agents through one of the methods above. |
+| `ANTHROPIC_API_KEY not set` | The variable is missing from the environment. | Check that you started morning-agents through one of the methods above. |
 | `GitHub search failed:` followed by GitHub's message, such as `Bad credentials` | GitHub did not accept `GITHUB_TOKEN`. | Create a new token with `repo` and `read:org`. |
 | `PARTIAL: Ran without:` on Cross-Reference | The agents it names failed, so it used the rest. | Fix the agents it names. |
 | `Skipped: dependencies failed` on Cross-Reference | Every agent it depends on failed. | Fix the agents above it. |

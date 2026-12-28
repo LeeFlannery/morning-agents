@@ -59,6 +59,7 @@ The exit code is `1` if any agent reported an error.
 
 | What you see | Cause |
 |---|---|
+| `ANTHROPIC_API_KEY not set`, or the same for `GITHUB_TOKEN` or `GITHUB_USERNAME` | The variable is missing from the environment. morning-agents does not read `.env` by itself. |
 | `401` and `invalid x-api-key` | Anthropic rejected the key. See [When a key is rejected](secrets.md#when-a-key-is-rejected). |
 | `MCP servers unavailable` | You are outside the repo folder, or Bun or `github-mcp-server` is not installed. |
 | `PARTIAL: Ran without:` on Cross-Reference | The agents it names failed. It used the rest. Fix those agents. |

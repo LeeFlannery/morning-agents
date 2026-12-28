@@ -20,8 +20,8 @@ echo "== CLI: history =="
 uv run morning-agents history
 
 echo "== orchestrator plumbing: spawn devenv-mcp, run one agent =="
-# Without ANTHROPIC_API_KEY the agent reports status=error ("Could not resolve
-# authentication method") but a status at all proves the DAG executor, the
+# Without ANTHROPIC_API_KEY the agent reports status=error
+# ("ANTHROPIC_API_KEY not set") but a status at all proves the DAG executor, the
 # ServerManager, and the Bun MCP server's stdio handshake all work.
 # morning-agents exits 1 when any agent errors — expected without keys, so || true.
 status=$( (uv run morning-agents -a devenv --no-persist --json 2>/dev/null || true) \

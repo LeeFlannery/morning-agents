@@ -14,7 +14,7 @@ Checks Homebrew. Calls two MCP tools at the same time:
 - `list_outdated`: outdated packages with installed and latest versions
 - `get_doctor_status`: `brew doctor` warnings
 
-The packages go to Claude in batches of 20 for a short assessment of each, so a long list can't overrun the reply limit. Each finding is built from Homebrew's own name and versions, and `semver.classify()` decides the jump. Claude supplies the `detail` text, and the jump only when the versions aren't semver. A package Claude skips is still reported.
+The packages go to Claude in batches of 20 for a short assessment of each, so a long list can't overrun the reply limit. Each finding is built from Homebrew's own name and versions, and `semver.classify()` decides the jump. Claude supplies the `detail` text, and the jump only when the versions aren't semver. A package Claude skips is still reported. Advice on a `brew doctor` warning is matched to it by ID, and a warning without advice shows Homebrew's own text.
 
 If `list_outdated` returns an error, the agent reports an error, not an all-clear. The all-clear also needs `brew doctor` to report a healthy system.
 
@@ -47,7 +47,8 @@ There is always one finding per tool, built from the versions the tool reported,
 
 Things to know about the server:
 
-- It looks for tools on a fixed PATH: `/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin`. Node or Python installed through nvm, pyenv, asdf or mise is reported as not installed, or as the system copy. `homebrew-mcp` uses your own PATH first, because `brew doctor` reports on it.
+- It looks for tools on your own PATH first, then in `/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin`, and so does `homebrew-mcp`. This project's `.venv`, which `uv run` puts on the PATH, is left out. Tools from nvm, pyenv, asdf or mise are found when the shell you start from has them on its PATH.
+- A tool that isn't installed is reported as `not_installed`. A check that fails gives that tool `unknown` versions and the reason, and the other tools are still reported. The agent fails only if every check does.
 - It looks up latest versions online, from xcodereleases.com, the GitHub API, nodejs.org and endoflife.date, with an 8 second timeout each.
 - For Node, "latest" is the latest LTS.
 
@@ -69,16 +70,16 @@ Finding metadata:
 - **Model:** `claude-sonnet-4-6`
 - **Display name:** `🔀 PR Queue`
 
-Finds GitHub pull requests that need you. Calls `search_pull_requests` twice at the same time, 20 results each:
+Finds GitHub pull requests that need you. Calls `search_pull_requests` twice at the same time, 20 results each. If there are more, a finding says how many are not shown:
 
 - `is:pr is:open review-requested:<user>`: waiting on your review
 - `is:pr is:open author:<user>`: your own open pull requests
 
-`<user>` is `GITHUB_USERNAME`.
+`<user>` is `GITHUB_USERNAME`. The agent needs it and `GITHUB_TOKEN`, and reports an error without them.
 
 If a search fails, for example because GitHub rejects the token, the agent reports an error with GitHub's message. Only a search that succeeds with no results is an all-clear, and then Claude is not called.
 
-Timestamps get a relative form such as `"3 days ago"` from `time_context.relative_time()` before the pull requests go to Claude, which sets the priority of each and writes the `detail`. Every pull request GitHub returned gets a finding, even one Claude skips, and its repo, number, title and link come from GitHub. Claude is told it has no CI results, review comments or diffs, because the agent does not fetch them.
+Timestamps get a relative form such as `"3 days ago"` from `time_context.relative_time()` before the pull requests go to Claude, each named as `owner/repo#number`. Claude gets the title, link, author, dates, labels and draft state. It sets the priority of each and writes the `detail`. Every pull request GitHub returned gets a finding, even one Claude skips, and its repo, number, title and link come from GitHub. Claude is told it has no CI results, review comments or diffs, because the agent does not fetch them.
 
 Finding metadata:
 

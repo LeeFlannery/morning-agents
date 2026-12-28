@@ -50,20 +50,8 @@ class BrewmasterAgent(BaseAgent):
             "Always respond with valid JSON matching this shape:\n"
             '{"findings": [{"package": str, '
             '"jump": "patch"|"minor"|"major"|"unknown", "detail": str}], '
-            '"doctor_warnings": [str]}'
-        )
-
-    def _error(self, started_at: datetime, tool_calls: list[ToolCall], message: str) -> AgentResult:
-        completed_at = datetime.now(tz=timezone.utc)
-        return AgentResult(
-            agent_name=self.name,
-            agent_display_name=self.display_name,
-            status=AgentStatus.error,
-            started_at=started_at,
-            completed_at=completed_at,
-            duration_ms=elapsed_ms(started_at, completed_at),
-            tool_calls=tool_calls,
-            error=message,
+            '"doctor_warnings": [{"id": int, "detail": str}]}. '
+            "Give one doctor_warnings entry per warning, with the id of the warning it is about."
         )
 
     async def run(self, sessions: dict[str, ClientSession], upstream: dict | None = None) -> AgentResult:
@@ -105,7 +93,7 @@ class BrewmasterAgent(BaseAgent):
             if index == 0:
                 content += (
                     f"\n\nBrew doctor healthy: {doctor.get('healthy')}\n"
-                    f"Doctor warnings: {json.dumps(tool_warnings)}"
+                    f"Doctor warnings: {json.dumps([{'id': i, 'warning': w} for i, w in enumerate(tool_warnings, start=1)])}"
                 )
             else:
                 content += "\n\nBrew doctor is reported with another batch. Return an empty doctor_warnings list."
@@ -126,7 +114,7 @@ class BrewmasterAgent(BaseAgent):
 
         # ── Step 4: parse Claude's replies ────────────────────────────────────
         assessed: dict[str, dict] = {}
-        claude_warnings: list[str] = []
+        doctor_advice: dict[str, str] = {}
         for response in responses:
             logger.info("model reply (stop_reason=%s):\n%s", response.stop_reason, response.content[0].text)
             try:
@@ -136,7 +124,9 @@ class BrewmasterAgent(BaseAgent):
             for item in parsed.get("findings", []):
                 if isinstance(item, dict) and item.get("package"):
                     assessed[str(item["package"]).lower()] = item
-            claude_warnings += [w for w in parsed.get("doctor_warnings", []) if isinstance(w, str)]
+            for item in parsed.get("doctor_warnings", []):
+                if isinstance(item, dict) and item.get("detail"):
+                    doctor_advice[str(item.get("id"))] = str(item["detail"])
 
         now = datetime.now(tz=timezone.utc)
 
@@ -172,12 +162,12 @@ class BrewmasterAgent(BaseAgent):
             ))
 
         # ── Step 6: one Finding per brew doctor warning ───────────────────────
-        # The title is brew doctor's own text. Claude's wording is used only when
-        # it gave one per warning, so there is no doubt which is which.
+        # The title is brew doctor's own text. Claude's advice is matched by the
+        # warning's id, because it does not always answer in order.
         if not tool_warnings and doctor.get("healthy") is not True:
             tool_warnings = ["brew doctor did not report a healthy system. Run it yourself to see why."]
-        details = claude_warnings if len(claude_warnings) == len(tool_warnings) else tool_warnings
-        for i, (warning, detail) in enumerate(zip(tool_warnings, details), start=1):
+            doctor_advice = {}  # Claude was not shown this one
+        for i, warning in enumerate(tool_warnings, start=1):
             headline = (warning.splitlines() or [""])[0].removeprefix("Warning: ")
             findings.append(Finding(
                 id=f"brew-doc-{i:03d}",
@@ -185,7 +175,7 @@ class BrewmasterAgent(BaseAgent):
                 category="doctor_warning",
                 severity=Severity.warning,
                 title=f"brew doctor: {headline[:60]}{'...' if len(headline) > 60 else ''}",
-                detail=detail,
+                detail=doctor_advice.get(str(i), warning),
                 metadata={"tool_id": "brew_doctor", "source": "brew_doctor"},
                 timestamp=now,
             ))
