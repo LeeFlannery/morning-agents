@@ -1,4 +1,4 @@
-"""A whole run, from the command line and from the orchestrator. Fake agents, no API calls."""
+"""Whole runs, and the commands that read saved runs or run the evals. Fake agents, no API calls."""
 from __future__ import annotations
 
 import asyncio
