@@ -64,6 +64,15 @@ async def test_terminal_output(monkeypatch) -> None:
     assert "ERROR: brew [x] not available" in text  # brackets are text, not Rich markup
 
 
+async def test_only_a_successful_agent_says_no_findings(monkeypatch) -> None:
+    briefing = await _briefing()
+    [xref] = [r for r in briefing.agent_results if r.agent_name == "cross_ref"]
+    xref.findings = []
+    assert "No findings" not in _rendered(monkeypatch, briefing)  # it is partial
+    xref.status = AgentStatus.success
+    assert _rendered(monkeypatch, briefing).count("No findings") == 1
+
+
 async def test_quiet_leaves_out_the_detail(monkeypatch) -> None:
     briefing = await _briefing()
     [xref] = briefing.cross_references
