@@ -3,6 +3,8 @@ import type { AgentResult } from "../schemas";
 import { StatusIndicator } from "./StatusIndicator";
 import { FindingRow } from "./FindingRow";
 import { SeverityBar } from "./SeverityBar";
+import { AgentName } from "./AgentName";
+import { fade } from "../utils";
 
 function fmtMs(ms: number): string {
   if (ms < 1000) return `${ms}ms`;
@@ -18,21 +20,16 @@ export function AgentCard({ result }: { result: AgentResult }) {
       className="rounded-lg overflow-hidden"
       style={{
         background: "var(--color-surface)",
-        border: `1px solid ${isError ? "var(--color-error)40" : "var(--color-border)"}`,
+        border: `1px solid ${isError ? fade("var(--color-error)", 25) : "var(--color-border)"}`,
       }}
     >
       {/* Card header */}
       <div
         className="flex items-center justify-between px-4 py-3 border-b"
-        style={{ borderColor: isError ? "var(--color-error)20" : "var(--color-border)" }}
+        style={{ borderColor: isError ? fade("var(--color-error)", 12) : "var(--color-border)" }}
       >
         <div className="flex items-center gap-3">
-          <span
-            className="text-sm font-medium"
-            style={{ color: "var(--color-text-primary)" }}
-          >
-            {result.agent_display_name}
-          </span>
+          <AgentName name={result.agent_display_name} />
           <StatusIndicator status={result.status} />
         </div>
         <div className="flex items-center gap-4">

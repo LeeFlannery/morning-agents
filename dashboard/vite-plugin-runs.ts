@@ -2,7 +2,7 @@ import type { Plugin } from "vite";
 import fs from "node:fs";
 import path from "node:path";
 
-const RUNS_DIR = path.resolve(__dirname, "../runs");
+const RUNS_DIR = path.resolve(import.meta.dirname, "../runs");
 
 export function runsPlugin(): Plugin {
   return {

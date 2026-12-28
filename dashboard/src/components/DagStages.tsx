@@ -1,4 +1,5 @@
 import type { AgentStatus } from "../schemas";
+import { fade } from "../utils";
 
 const STATUS_COLOR: Record<AgentStatus, string> = {
   success: "var(--color-success)",
@@ -39,7 +40,7 @@ export function DagStages({
                   style={{
                     fontFamily: "var(--font-mono)",
                     background: "var(--color-surface-2)",
-                    border: `1px solid ${status ? STATUS_COLOR[status] + "40" : "var(--color-border)"}`,
+                    border: `1px solid ${status ? fade(STATUS_COLOR[status], 25) : "var(--color-border)"}`,
                     color: status ? STATUS_COLOR[status] : "var(--color-text-secondary)",
                     minWidth: "120px",
                     textAlign: "center",

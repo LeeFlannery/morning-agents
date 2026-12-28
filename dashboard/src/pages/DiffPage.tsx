@@ -2,6 +2,8 @@ import { useSearch, useNavigate } from "@tanstack/react-router";
 import { useRun } from "../api";
 import { SeverityBadge } from "../components/SeverityBadge";
 import { DagStages } from "../components/DagStages";
+import { AgentName } from "../components/AgentName";
+import { fade } from "../utils";
 import type { AgentResult, AgentStatus, BriefingOutput, Severity } from "../schemas";
 
 function fmtDate(iso: string): string {
@@ -63,9 +65,9 @@ function AgentDiff({ nameA, resultA, resultB }: {
       style={{
         border: `1px solid ${
           regression
-            ? "var(--color-error)60"
+            ? fade("var(--color-error)", 38)
             : recovered
-            ? "var(--color-success)40"
+            ? fade("var(--color-success)", 25)
             : "var(--color-border)"
         }`,
       }}
@@ -78,9 +80,7 @@ function AgentDiff({ nameA, resultA, resultB }: {
           borderColor: "var(--color-border-subtle)",
         }}
       >
-        <span className="text-sm font-medium" style={{ color: "var(--color-text-primary)" }}>
-          {displayName}
-        </span>
+        <AgentName name={displayName} />
 
         <div className="flex items-center gap-3 text-xs" style={{ fontFamily: "var(--font-mono)" }}>
           {onlyInA && (
@@ -251,7 +251,7 @@ export function DiffPage() {
             className="rounded-lg px-4 py-3"
             style={{
               background: "var(--color-surface)",
-              border: `1px solid ${idx === 0 ? "var(--color-border)" : "var(--color-accent)40"}`,
+              border: `1px solid ${idx === 0 ? "var(--color-border)" : fade("var(--color-accent)", 25)}`,
             }}
           >
             <div

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useRunManifest } from "../api";
 import { SeverityBar } from "../components/SeverityBar";
-import { fmtDate, fmtDuration } from "../utils";
+import { fmtDuration } from "../utils";
 import type { RunManifestEntry } from "../schemas";
 
 export function RunListPage() {
@@ -150,7 +150,7 @@ export function RunListPage() {
                   letterSpacing: "0.05em",
                 }}
               >
-                TIMESTAMP
+                RUN ID
               </th>
               <th
                 className="text-left px-4 py-3 text-xs font-medium"
@@ -204,9 +204,11 @@ export function RunListPage() {
               return (
                 <tr
                   key={run.id}
-                  onClick={() =>
-                    navigate({ to: "/run/$runId", params: { runId: run.id } })
-                  }
+                  onClick={() => {
+                    // Dragging to copy the ID also ends in a click
+                    if (window.getSelection()?.toString()) return;
+                    navigate({ to: "/run/$runId", params: { runId: run.id } });
+                  }}
                   className="cursor-pointer transition-colors"
                   style={{
                     background: isSelected
@@ -244,7 +246,7 @@ export function RunListPage() {
                     </div>
                   </td>
 
-                  {/* Timestamp */}
+                  {/* Run ID, which holds the UTC date and time */}
                   <td className="px-4 py-3">
                     <span
                       className="text-xs"
@@ -253,7 +255,7 @@ export function RunListPage() {
                         color: "var(--color-text-secondary)",
                       }}
                     >
-                      {fmtDate(run.generated_at)}
+                      {run.id}
                     </span>
                   </td>
 
