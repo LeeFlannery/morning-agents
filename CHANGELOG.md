@@ -10,7 +10,7 @@ listed under **Breaking**.
 
 ## [Unreleased]
 
-## [0.0.5] - 2026-12-26
+## [0.0.5] - 2026-12-27
 
 First tagged release. Earlier builds showed 0.1.x labels and were never
 released. This is what the project does at this point.
@@ -21,8 +21,15 @@ released. This is what the project does at this point.
   renders a summary to stderr, prints one JSON document to stdout, and saves
   each run in `runs/`. ([#2], [#6])
 - Three agents that run in parallel, each backed by an MCP server and Claude:
-  Brewmaster for Homebrew packages, DevEnv for developer tool versions, and PR
-  Queue for GitHub pull requests. ([#1], [#4], [#5])
+  Brewmaster for Homebrew packages and `brew doctor` warnings, DevEnv for the
+  tool versions your terminal uses, and PR Queue for GitHub pull requests.
+  ([#1], [#4], [#5], [#36], [#37])
+- Every package, tool and pull request found is reported, even when Claude
+  writes nothing about it. Past 20 pull requests per search, PR Queue says how
+  many it left out. A failed lookup is an error, never an all-clear.
+  ([#33], [#37])
+- One-line messages for a missing or rejected key and an unknown run ID.
+  ([#37])
 - Cross-Reference, an agent that runs after the others and correlates their
   findings. If one of them fails, it runs on the rest and is marked `partial`.
   ([#21])
@@ -35,7 +42,8 @@ released. This is what the project does at this point.
 - Golden evals, which run the real agents on frozen tool output and have an LLM
   judge grade the advice they write. The `eval` command runs them all.
 - CI that runs the free tests on every pull request, and the golden evals on
-  every pull request except those from forks, which get no API key. ([#15])
+  those that can change their result. Forks get no API key, so they skip the
+  evals. ([#15], [#34])
 - A docs site covering setup, keys, architecture, contracts and adding an
   agent. ([#6], [#17], [#19])
 - A release routine: `pyproject.toml` sets the version, one command updates the
@@ -56,3 +64,7 @@ released. This is what the project does at this point.
 [#19]: https://github.com/LeeFlannery/morning-agents/pull/19
 [#21]: https://github.com/LeeFlannery/morning-agents/issues/21
 [#30]: https://github.com/LeeFlannery/morning-agents/pull/30
+[#33]: https://github.com/LeeFlannery/morning-agents/pull/33
+[#34]: https://github.com/LeeFlannery/morning-agents/pull/34
+[#36]: https://github.com/LeeFlannery/morning-agents/pull/36
+[#37]: https://github.com/LeeFlannery/morning-agents/pull/37
