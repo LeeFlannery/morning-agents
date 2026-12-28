@@ -174,3 +174,9 @@ def test_criteria_are_readable(suite) -> None:
     assert ids and len(ids) == len(set(ids))
     assert all(c["description"] for c in suite.criteria["checks"])
     json.dumps(suite.criteria)
+
+
+async def test_a_suite_fails_when_claude_writes_nothing(monkeypatch) -> None:
+    monkeypatch.setattr(brewmaster, "_client", FakeClaude(SILENT))
+    checks = {c.check_id: c.passed for c in await suites.check_suite(suites.BREWMASTER_LONG)}
+    assert checks == {"every-package-reported": True, "every-finding-has-detail": False}

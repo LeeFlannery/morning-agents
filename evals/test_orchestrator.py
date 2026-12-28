@@ -13,7 +13,7 @@ from morning_agents.orchestrator import Orchestrator
 
 @pytest.fixture(scope="module")
 async def briefing() -> BriefingOutput:
-    orchestrator = Orchestrator(agent_classes=[BrewmasterAgent])
+    orchestrator = Orchestrator(agent_classes=[BrewmasterAgent], persist=False)  # keep test runs out of runs/
     return await orchestrator.run()
 
 

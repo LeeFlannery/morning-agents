@@ -80,3 +80,29 @@ def test_judge_refuses_input_it_would_have_to_cut(monkeypatch: pytest.MonkeyPatc
     monkeypatch.setattr(judge, "MAX_PROMPT_CHARS", 100)
     with pytest.raises(ValueError, match="over the judge's"):
         judge._build_judge_prompt("a", [{"detail": "x" * 500}], {"id": "c1", "description": "d"}, {})
+
+
+@pytest.mark.parametrize(
+    "verdicts, recheck, passed",
+    [
+        ([True], True, True),
+        ([False, True, True], True, True),
+        ([False, True, False], True, False),
+        ([False, False, False], True, False),
+        ([False], False, False),
+    ],
+)
+async def test_a_failed_check_passes_only_if_both_rechecks_do(monkeypatch, verdicts, recheck, passed) -> None:
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key-not-used")
+    from evals import judge
+
+    left = list(verdicts)
+
+    async def create(**_kwargs) -> SimpleNamespace:
+        return _response(_verdict(passed=left.pop(0), reasoning=""))
+
+    monkeypatch.setattr(judge, "_client", SimpleNamespace(messages=SimpleNamespace(create=create)))
+    criteria = {"checks": [{"id": "c1", "description": "d"}]}
+    [result] = await judge.judge_agent_output("a", [], criteria, {}, recheck_failures=recheck)
+    assert result.passed is passed
+    assert left == []  # every verdict was asked for, and no more

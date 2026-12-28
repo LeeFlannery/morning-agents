@@ -1,10 +1,11 @@
-"""Unit tests for morning_agents.skills.mcp_utils.extract_json. No API calls."""
+"""Unit tests for morning_agents.skills.mcp_utils. No API calls."""
 from __future__ import annotations
 
 import json
 
 import pytest
 
+from morning_agents.skills import mcp_utils
 from morning_agents.skills.mcp_utils import extract_json
 
 PAYLOAD = {"findings": [{"package": "node", "jump": "major"}], "doctor_warnings": []}
@@ -47,3 +48,27 @@ def test_a_tool_error_keeps_its_message() -> None:
     result = SimpleNamespace(isError=True, content=[SimpleNamespace(text="node: command not found")])
     with pytest.raises(ToolError, match="command not found"):
         parse_tool_result(result)
+
+
+@pytest.mark.parametrize("failures, works", [(0, True), (1, True), (2, False)])
+async def test_a_tool_call_is_tried_twice(monkeypatch, failures, works) -> None:
+    calls = 0
+
+    class Session:
+        async def call_tool(self, name, arguments):
+            nonlocal calls
+            calls += 1
+            if calls <= failures:
+                raise ConnectionError("dropped")
+            return "ok"
+
+    async def no_wait(_seconds) -> None:
+        pass
+
+    monkeypatch.setattr(mcp_utils.asyncio, "sleep", no_wait)
+    if works:
+        assert await mcp_utils.call_tool(Session(), "t", {}) == "ok"
+    else:
+        with pytest.raises(ConnectionError):
+            await mcp_utils.call_tool(Session(), "t", {})
+    assert calls == min(failures + 1, 2)

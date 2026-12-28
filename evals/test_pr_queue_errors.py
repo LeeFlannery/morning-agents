@@ -131,3 +131,17 @@ async def test_prs_past_the_first_page_are_mentioned(pr_queue, monkeypatch) -> N
     findings = (await pr_queue.PRQueueAgent().run({"github-mcp": session})).findings
     more = [f for f in findings if f.category == "not_shown"]
     assert [f.title for f in more] == ["14 more PRs awaiting your review", "14 more open PRs of yours"]
+
+
+@pytest.mark.parametrize(
+    "priority, severity", [("action", "action_needed"), ("warning", "warning"), ("info", "info"), ("huh", "warning")]
+)
+async def test_claudes_priority_sets_the_severity(pr_queue, monkeypatch, priority, severity) -> None:
+    claude = FakeClaude({"findings": [{"pr": "lee/v0-page#36", "severity": priority, "detail": "x"}]})
+    monkeypatch.setattr(pr_queue, "_client", claude)
+    session = FakeSession(_result(json.dumps({"total_count": 1, "items": [{**_pr(36), "draft": True}]})))
+    # The fake answers both searches, so this PR awaits review, and "huh" falls back to a warning.
+    [finding] = (await pr_queue.PRQueueAgent().run({"github-mcp": session})).findings
+    assert finding.severity.value == severity
+    assert finding.metadata["url"] == "https://github.com/lee/v0-page/pull/36"
+    assert '"draft": true' in claude.prompts[0]
