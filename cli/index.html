@@ -1190,7 +1190,7 @@ morning-agents<span class="w"> </span>--json<span class="w"> </span><span class=
 <p>The rendered briefing goes to stderr when the run finishes. The <code>BriefingOutput</code> JSON goes to stdout.</p>
 <p>Exit code <code>1</code> if any agent reported an error, or if <code>--agent</code> names an agent that doesn't exist.</p>
 <h2 id="morning-agents-history"><code>morning-agents history</code><a class="headerlink" href="#morning-agents-history" title="Permanent link">&para;</a></h2>
-<p>List recent runs: time, number of agents, and findings by severity.</p>
+<p>List recent runs, newest first: run ID, number of agents, and findings by severity. Pass a run ID to <code>show</code> or <code>diff</code>. It holds the run's date and time in UTC.</p>
 <div class="highlight"><pre><span></span><code>morning-agents<span class="w"> </span><span class="nb">history</span><span class="w"> </span><span class="o">[</span>--limit<span class="w"> </span>N<span class="o">]</span>
 </code></pre></div>
 <table>
@@ -1209,7 +1209,6 @@ morning-agents<span class="w"> </span>--json<span class="w"> </span><span class=
 </tr>
 </tbody>
 </table>
-<p><code>history</code> does not print run IDs. A run ID is the file name in <code>runs/</code> without <code>.json</code>.</p>
 <h2 id="morning-agents-last"><code>morning-agents last</code><a class="headerlink" href="#morning-agents-last" title="Permanent link">&para;</a></h2>
 <p>Render the most recent saved run again. Prints to stderr only.</p>
 <h2 id="morning-agents-show-run-id"><code>morning-agents show &lt;run-id&gt;</code><a class="headerlink" href="#morning-agents-show-run-id" title="Permanent link">&para;</a></h2>

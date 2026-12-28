@@ -1186,7 +1186,7 @@ uv<span class="w"> </span>run<span class="w"> </span>--env-file<span class="w"> 
 </tr>
 <tr>
 <td><code>MCP servers unavailable</code></td>
-<td>You are outside the repo folder, or Bun or <code>github-mcp-server</code> is not installed.</td>
+<td>You are outside the repo folder, or Bun or <code>github-mcp-server</code> is not installed. If a server started and then failed, its own log is printed above the briefing.</td>
 </tr>
 <tr>
 <td><code>PARTIAL: Ran without:</code> on Cross-Reference</td>
@@ -1224,13 +1224,13 @@ morning-agents<span class="w"> </span>--no-persist
 </code></pre></div>
 <h2 id="past-runs">Past runs<a class="headerlink" href="#past-runs" title="Permanent link">&para;</a></h2>
 <p>Each run is saved as <code>runs/&lt;run-id&gt;.json</code>.</p>
-<div class="highlight"><pre><span></span><code><span class="c1"># list recent runs</span>
+<div class="highlight"><pre><span></span><code><span class="c1"># list recent runs with their IDs</span>
 morning-agents<span class="w"> </span><span class="nb">history</span>
 
 <span class="c1"># show the most recent run again</span>
 morning-agents<span class="w"> </span>last
 
-<span class="c1"># show one run; the ID is its file name in runs/ without .json</span>
+<span class="c1"># show one run, by an ID from history</span>
 morning-agents<span class="w"> </span>show<span class="w"> </span>brief-2026-03-23-091500
 </code></pre></div>
 <p>Next: <a href="../agents/">what each agent checks</a>, <a href="../cli/">every command</a>, or <a href="../adding-agents/">adding your own agent</a>.</p>
