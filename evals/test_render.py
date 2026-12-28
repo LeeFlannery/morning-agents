@@ -2,14 +2,12 @@
 from __future__ import annotations
 
 import io
-from datetime import datetime, timezone
 
 from rich.console import Console
 
-from evals.mocks import load_upstream_fixture
+from evals.mocks import StubAgent, load_upstream_fixture
 from evals.suites import GOLDEN
 from morning_agents import cli
-from morning_agents.agents.base import BaseAgent
 from morning_agents.agents.cross_ref import CrossRefAgent
 from morning_agents.contracts.models import AgentResult, AgentStatus
 from morning_agents.orchestrator import Orchestrator
@@ -17,14 +15,7 @@ from morning_agents.orchestrator import Orchestrator
 UPSTREAM = load_upstream_fixture(str(GOLDEN / "cross_ref/upstream_results.json"))
 
 
-class _Frozen(BaseAgent):
-    name = "frozen"
-    display_name = "Frozen"
-    mcp_servers: list[str] = []
-
-    def get_system_prompt(self) -> str:
-        return ""
-
+class _Frozen(StubAgent):
     async def run(self, sessions, upstream=None) -> AgentResult:
         return UPSTREAM[self.name].model_copy(deep=True)
 
@@ -39,16 +30,11 @@ class PRQueue(_Frozen):
     display_name = "PR Queue"
 
 
-class BrokenBrew(_Frozen):
+class BrokenBrew(StubAgent):
     name = "brewmaster"
     display_name = "Brewmaster"
-
-    async def run(self, sessions, upstream=None) -> AgentResult:
-        now = datetime.now(timezone.utc)
-        return AgentResult(
-            agent_name=self.name, agent_display_name=self.display_name, status=AgentStatus.error,
-            started_at=now, completed_at=now, duration_ms=0, error="brew [x] not available",
-        )
+    status = AgentStatus.error
+    error = "brew [x] not available"
 
 
 async def _briefing():
@@ -61,14 +47,27 @@ async def test_a_partial_agent_is_counted() -> None:
     assert summary.agents_run == 4
 
 
-async def test_terminal_output(monkeypatch) -> None:
+def _rendered(monkeypatch, briefing) -> str:
     out = io.StringIO()
-    monkeypatch.setattr(cli, "console", Console(file=out, width=200))
-    briefing = await _briefing()
+    monkeypatch.setattr(cli, "console", Console(file=out, width=1000))
     cli._render(briefing)
-    text = out.getvalue()
+    return out.getvalue()
+
+
+async def test_terminal_output(monkeypatch) -> None:
+    briefing = await _briefing()
+    text = _rendered(monkeypatch, briefing)
 
     [xref] = briefing.cross_references
     assert text.count(xref.title) == 1
     assert "PARTIAL: Ran without: brewmaster" in text
     assert "ERROR: brew [x] not available" in text  # brackets are text, not Rich markup
+
+
+async def test_quiet_leaves_out_the_detail(monkeypatch) -> None:
+    briefing = await _briefing()
+    [xref] = briefing.cross_references
+    assert xref.detail in _rendered(monkeypatch, briefing)
+    briefing.config.quiet_mode = True
+    text = _rendered(monkeypatch, briefing)
+    assert xref.title in text and xref.detail not in text

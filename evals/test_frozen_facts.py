@@ -1,7 +1,8 @@
 """What the agents' own code decides, checked on the golden fixtures. No API calls.
 
 Each agent runs on a Claude reply that says nothing. Every fact below has to
-hold anyway, because none of it may depend on Claude.
+hold anyway, because none of it may depend on Claude. The suites themselves must
+notice that Claude said nothing.
 """
 from __future__ import annotations
 
@@ -11,6 +12,7 @@ import pytest
 
 from evals import suites
 from evals.coverage import missing_packages
+from evals.judge import CheckResult
 from evals.mocks import ByArguments, FakeClaude, load_upstream_fixture
 from morning_agents.agents import brewmaster, devenv, pr_queue
 from morning_agents.agents.cross_ref import CrossRefAgent
@@ -174,3 +176,13 @@ def test_criteria_are_readable(suite) -> None:
     assert ids and len(ids) == len(set(ids))
     assert all(c["description"] for c in suite.criteria["checks"])
     json.dumps(suite.criteria)
+
+
+@pytest.mark.parametrize("suite", suites.ALL, ids=lambda s: s.folder)
+async def test_a_suite_fails_when_claude_writes_nothing(monkeypatch, suite) -> None:
+    async def approve_everything(**_kwargs) -> list[CheckResult]:
+        return []
+
+    monkeypatch.setattr(suites, "judge_agent_output", approve_everything)
+    monkeypatch.setattr(MODULES[suite.agent], "_client", FakeClaude(SILENT))
+    assert [c.check_id for c in await suites.check_suite(suite) if not c.passed] == ["every-finding-has-detail"]

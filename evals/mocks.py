@@ -2,10 +2,12 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
 from types import SimpleNamespace
 from typing import Any
 
-from morning_agents.contracts.models import AgentResult
+from morning_agents.agents.base import BaseAgent
+from morning_agents.contracts.models import AgentResult, AgentStatus
 
 
 @dataclass
@@ -63,6 +65,26 @@ class FakeClaude:
             return message
 
         self.messages = SimpleNamespace(create=create)
+
+
+class StubAgent(BaseAgent):
+    """An agent that finds nothing. Subclass it to change its name, status or `run`."""
+
+    name = "stub"
+    display_name = "Stub"
+    mcp_servers: list[str] = []
+    status = AgentStatus.success
+    error: str | None = None
+
+    def get_system_prompt(self) -> str:
+        return ""
+
+    async def run(self, sessions, upstream=None) -> AgentResult:
+        now = datetime.now(timezone.utc)
+        return AgentResult(
+            agent_name=self.name, agent_display_name=self.display_name, status=self.status,
+            started_at=now, completed_at=now, duration_ms=0, error=self.error,
+        )
 
 
 class MockMCPSession:

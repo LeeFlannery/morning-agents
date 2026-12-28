@@ -40,6 +40,13 @@ async def test_unknown_latest_is_not_called_a_patch(devenv, monkeypatch) -> None
     assert finding.title == "Node.js: 26.14.0 → unknown (unknown)"
     assert finding.metadata["version_jump"] == "unknown"
     assert finding.category == "version_unknown"
+    assert finding.severity.value == "warning"
+
+
+async def test_a_tool_that_is_not_installed_is_a_warning(devenv, monkeypatch) -> None:
+    finding = await _node_finding(devenv, monkeypatch, {"installed": "not_installed", "latest_lts": "26.15.1"}, {})
+    assert finding.title == "Node.js: not installed"
+    assert (finding.category, finding.severity.value) == ("not_installed", "warning")
 
 
 async def test_model_cannot_misquote_the_latest_version(devenv, monkeypatch) -> None:
