@@ -42,7 +42,7 @@ Exit code `1` if any agent reported an error, or if `--agent` names an agent tha
 
 ## `morning-agents history`
 
-List recent runs: time, number of agents, and findings by severity.
+List recent runs, newest first: run ID, number of agents, and findings by severity. Pass a run ID to `show` or `diff`. It holds the run's date and time in UTC.
 
 ```bash
 morning-agents history [--limit N]
@@ -51,8 +51,6 @@ morning-agents history [--limit N]
 | Option | Default | Description |
 |---|---|---|
 | `--limit` | `10` | Number of runs to show. |
-
-`history` does not print run IDs. A run ID is the file name in `runs/` without `.json`.
 
 ## `morning-agents last`
 

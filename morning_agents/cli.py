@@ -71,6 +71,9 @@ def _render_agent(result: AgentResult, *, quiet: bool = False) -> None:
         if finding.detail and not quiet:
             console.print(f"          [dim]{escape(finding.detail)}[/dim]")
 
+    if not result.findings and result.status == AgentStatus.success:
+        console.print("     [dim]No findings[/dim]")
+
     console.print()
 
 
@@ -120,9 +123,9 @@ def history(limit: int = typer.Option(10, help="Number of runs to show.")):
     console.print("\nRecent runs:")
     for f in files:
         b = load_briefing(f)
-        ts = b.generated_at.strftime("%Y-%m-%d %H:%M")
         n = b.summary.agents_run
-        parts = [f"  {ts}  {n} agent{'s' if n != 1 else ''}"]
+        # The file name is the ID that show and diff take. It holds the date and time.
+        parts = [f"  {escape(f.stem)}  {n} agent{'s' if n != 1 else ''}"]
         for sev, count in sorted(b.summary.by_severity.items()):
             style, label = _SEVERITY_STYLE.get(Severity(sev), ("white", sev))
             parts.append(f"[{style}]{count} {sev}[/{style}]")

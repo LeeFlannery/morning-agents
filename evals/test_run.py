@@ -67,11 +67,12 @@ def test_history_lists_the_newest_runs_up_to_the_limit(run_cli, tmp_path) -> Non
     briefing = asyncio.run(Orchestrator([Good], persist=False).run())
     for day in (1, 2, 3):
         generated = datetime(2026, 1, day, tzinfo=timezone.utc)
-        run = briefing.model_copy(update={"briefing_id": f"brief-{day}", "generated_at": generated})
+        run = briefing.model_copy(update={"briefing_id": f"brief-2026-01-0{day}-070000", "generated_at": generated})
         persist_briefing(run, tmp_path / "runs")
     output = run_cli("history", "--limit", "2").output
-    assert "2026-01-03" in output and "2026-01-02" in output
+    assert "brief-2026-01-03-070000" in output and "brief-2026-01-02-070000" in output
     assert "2026-01-01" not in output
+    assert run_cli("show", "brief-2026-01-03-070000").exit_code == 0  # an ID from the list works
 
 
 def test_diff_exits_1_only_on_a_critical_regression(run_cli, tmp_path) -> None:

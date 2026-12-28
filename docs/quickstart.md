@@ -61,7 +61,7 @@ The exit code is `1` if any agent reported an error.
 |---|---|
 | `ANTHROPIC_API_KEY not set`, or the same for `GITHUB_TOKEN` or `GITHUB_USERNAME` | The variable is missing from the environment. morning-agents does not read `.env` by itself. |
 | `401` and `invalid x-api-key` | Anthropic rejected the key. See [When a key is rejected](secrets.md#when-a-key-is-rejected). |
-| `MCP servers unavailable` | You are outside the repo folder, or Bun or `github-mcp-server` is not installed. |
+| `MCP servers unavailable` | You are outside the repo folder, or Bun or `github-mcp-server` is not installed. If a server started and then failed, its own log is printed above the briefing. |
 | `PARTIAL: Ran without:` on Cross-Reference | The agents it names failed. It used the rest. Fix those agents. |
 | `Skipped: dependencies failed` on Cross-Reference | Every other agent failed. Fix those first. |
 
@@ -107,13 +107,13 @@ morning-agents --no-persist
 Each run is saved as `runs/<run-id>.json`.
 
 ```bash
-# list recent runs
+# list recent runs with their IDs
 morning-agents history
 
 # show the most recent run again
 morning-agents last
 
-# show one run; the ID is its file name in runs/ without .json
+# show one run, by an ID from history
 morning-agents show brief-2026-03-23-091500
 ```
 

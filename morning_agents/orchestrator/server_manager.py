@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import asyncio
 import sys
+import tempfile
+from typing import TextIO
 
 from mcp import ClientSession
 from mcp.client.stdio import stdio_client
@@ -9,6 +11,22 @@ from mcp.client.stdio import stdio_client
 from morning_agents.config import SERVER_REGISTRY
 
 START_TIMEOUT = 15.0  # seconds
+PING_TIMEOUT = 2.0  # seconds
+
+
+def _show_log(name: str, log: TextIO) -> None:
+    log.seek(0)
+    for line in log:
+        print(f"[{name}] {line.rstrip()}", file=sys.stderr)
+
+
+async def _answers(session: ClientSession) -> bool:
+    try:
+        async with asyncio.timeout(PING_TIMEOUT):
+            await session.send_ping()
+    except Exception:
+        return False
+    return True
 
 
 class ServerManager:
@@ -57,27 +75,39 @@ class ServerManager:
             raise TimeoutError(f"no response within {START_TIMEOUT:.0f}s") from None
 
     async def _serve(self, name: str, started: asyncio.Future[None]) -> None:
-        """Hold one server's connection open until shutdown.
+        """Run one server, keeping its log off the terminal unless it fails."""
+        healthy = False
+        with tempfile.TemporaryFile("w+", encoding="utf-8", errors="replace") as log:
+            try:
+                healthy = await self._hold(name, started, log)
+            finally:
+                if not healthy:
+                    _show_log(name, log)
+
+    async def _hold(self, name: str, started: asyncio.Future[None], log: TextIO) -> bool:
+        """Hold one server's connection open until shutdown. True if it still worked then.
 
         The MCP client has to be closed by the task that opened it, so each
         server gets a task that does both.
         """
         try:
-            async with stdio_client(SERVER_REGISTRY[name]) as (read, write):
+            async with stdio_client(SERVER_REGISTRY[name], errlog=log) as (read, write):
                 async with ClientSession(read, write) as session:
                     try:
                         await session.initialize()
                     except Exception as e:
                         started.set_exception(e)
-                        return
+                        return False
                     self._sessions[name] = session
                     started.set_result(None)
                     await self._stop.wait()
+                    return await _answers(session)
         except Exception as e:
             if started.done():
                 print(f"[ServerManager] WARNING: '{name}' did not close cleanly: {e}", file=sys.stderr)
             else:
                 started.set_exception(e)
+            return False
 
     async def shutdown(self) -> None:
         self._stop.set()
