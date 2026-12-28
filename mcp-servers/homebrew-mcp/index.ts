@@ -2,6 +2,11 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
 import { version } from "../package.json";
+import { parseDoctor } from "./doctor";
+
+// The user's own PATH comes first, because brew doctor reports on it. The rest
+// is for runs that start with a minimal PATH, such as from cron.
+const PATH = [process.env.PATH, "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"].filter(Boolean).join(":");
 
 const server = new McpServer({
   name: "homebrew-mcp",
@@ -10,7 +15,7 @@ const server = new McpServer({
 
 async function brewExec(args: string[]): Promise<{ stdout: string; stderr: string }> {
   const proc = Bun.spawn(["brew", ...args], {
-    env: { ...process.env, PATH: "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin" },
+    env: { ...process.env, PATH },
     stderr: "pipe",
   });
 
@@ -142,30 +147,10 @@ server.tool(
   {},
   async () => {
     const { stdout, stderr } = await brewExec(["doctor"]);
-    const combined = (stdout + "\n" + stderr).trim();
-    const healthy = combined.includes("Your system is ready to brew");
-
-    const warnings: string[] = [];
-    const lines = combined.split("\n");
-    let currentWarning: string[] = [];
-
-    for (const line of lines) {
-      if (line.startsWith("Warning:")) {
-        if (currentWarning.length > 0) warnings.push(currentWarning.join("\n").trim());
-        currentWarning = [line];
-      } else if (currentWarning.length > 0 && line.trim() !== "") {
-        currentWarning.push(line);
-      } else if (currentWarning.length > 0 && line.trim() === "") {
-        warnings.push(currentWarning.join("\n").trim());
-        currentWarning = [];
-      }
-    }
-    if (currentWarning.length > 0) warnings.push(currentWarning.join("\n").trim());
-
     return {
       content: [{
         type: "text",
-        text: JSON.stringify({ healthy, warnings }),
+        text: JSON.stringify(parseDoctor(`${stdout}\n${stderr}`)),
       }],
     };
   }

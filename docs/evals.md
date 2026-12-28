@@ -80,7 +80,7 @@ This runs the four suites and prints each check with the judge's reasoning. It d
 
 | Check | Runs | Notes |
 |---|---|---|
-| `tests` | the free tests | Runs on every pull request, including forks. |
+| `tests` | the free tests, and `bun test` for the MCP servers | Runs on every pull request, including forks. |
 | `golden-evals` | the golden evals | Fails if `ANTHROPIC_API_KEY` is missing. Skipped on pull requests from forks, which get no secrets. |
 
 `golden-evals` calls Claude, so it passes without running the evals when a pull request changes only files they never use: `dashboard/`, `docs/`, `mcp-servers/`, `.claude/`, Markdown files in the repo root, `mkdocs.yml` and `.github/dependabot.yml`. Any other change runs them. The list is in the workflow's "See if the evals are needed" step.

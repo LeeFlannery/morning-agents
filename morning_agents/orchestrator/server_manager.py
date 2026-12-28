@@ -2,12 +2,13 @@ from __future__ import annotations
 
 import asyncio
 import sys
-from typing import Any
 
 from mcp import ClientSession
 from mcp.client.stdio import stdio_client
 
 from morning_agents.config import SERVER_REGISTRY
+
+START_TIMEOUT = 15.0  # seconds
 
 
 class ServerManager:
@@ -19,7 +20,8 @@ class ServerManager:
 
     def __init__(self) -> None:
         self._sessions: dict[str, ClientSession] = {}
-        self._contexts: list[Any] = []
+        self._stop = asyncio.Event()
+        self._tasks: list[asyncio.Task[None]] = []
 
     @property
     def active_server_names(self) -> set[str]:
@@ -38,29 +40,45 @@ class ServerManager:
 
         async def _start_safe(name: str) -> None:
             try:
-                await asyncio.wait_for(self._start_one(name), timeout=15.0)
+                await self._start_one(name)
             except Exception as e:
                 print(f"[ServerManager] ERROR: failed to start '{name}': {e}", file=sys.stderr)
 
         await asyncio.gather(*[_start_safe(name) for name in known])
 
     async def _start_one(self, name: str) -> None:
-        params = SERVER_REGISTRY[name]
+        started: asyncio.Future[None] = asyncio.get_running_loop().create_future()
+        task = asyncio.create_task(self._serve(name, started))
+        self._tasks.append(task)
+        try:
+            await asyncio.wait_for(started, timeout=START_TIMEOUT)
+        except TimeoutError:
+            task.cancel()
+            raise TimeoutError(f"no response within {START_TIMEOUT:.0f}s") from None
 
-        stdio_ctx = stdio_client(params)
-        read, write = await stdio_ctx.__aenter__()
-        self._contexts.append(stdio_ctx)
+    async def _serve(self, name: str, started: asyncio.Future[None]) -> None:
+        """Hold one server's connection open until shutdown.
 
-        session_ctx = ClientSession(read, write)
-        session = await session_ctx.__aenter__()
-        self._contexts.append(session_ctx)
-
-        await session.initialize()
-        self._sessions[name] = session
+        The MCP client has to be closed by the task that opened it, so each
+        server gets a task that does both.
+        """
+        try:
+            async with stdio_client(SERVER_REGISTRY[name]) as (read, write):
+                async with ClientSession(read, write) as session:
+                    try:
+                        await session.initialize()
+                    except Exception as e:
+                        started.set_exception(e)
+                        return
+                    self._sessions[name] = session
+                    started.set_result(None)
+                    await self._stop.wait()
+        except Exception as e:
+            if started.done():
+                print(f"[ServerManager] WARNING: '{name}' did not close cleanly: {e}", file=sys.stderr)
+            else:
+                started.set_exception(e)
 
     async def shutdown(self) -> None:
-        for ctx in reversed(self._contexts):
-            try:
-                await ctx.__aexit__(None, None, None)
-            except Exception as e:
-                print(f"[ServerManager] WARNING during shutdown: {e}", file=sys.stderr)
+        self._stop.set()
+        await asyncio.gather(*self._tasks, return_exceptions=True)
