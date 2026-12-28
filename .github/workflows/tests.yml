@@ -21,6 +21,10 @@ jobs:
       - run: uv sync --locked
       - name: Run the tests that need no keys
         run: uv run pytest -m "not golden and not live"
+      - uses: oven-sh/setup-bun@v2
+      - name: Run the MCP server tests
+        run: bun test
+        working-directory: mcp-servers
 
   golden-evals:
     name: golden-evals
