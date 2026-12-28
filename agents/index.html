@@ -1095,7 +1095,7 @@
 <p>There is always one finding per tool, built from the versions the tool reported, and <code>semver.classify()</code> decides the jump. Claude supplies the <code>detail</code> text, and the jump only when the versions aren't semver. A tool Claude skips is still reported. When a tool can't report a latest version, the finding says <code>unknown</code> and has the category <code>version_unknown</code>.</p>
 <p>Things to know about the server:</p>
 <ul>
-<li>It looks for tools on a fixed PATH: <code>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</code>. Node or Python installed through nvm, pyenv, asdf or mise is reported as not installed, or as the system copy. <code>homebrew-mcp</code> uses the same PATH.</li>
+<li>It looks for tools on a fixed PATH: <code>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</code>. Node or Python installed through nvm, pyenv, asdf or mise is reported as not installed, or as the system copy. <code>homebrew-mcp</code> uses your own PATH first, because <code>brew doctor</code> reports on it.</li>
 <li>It looks up latest versions online, from xcodereleases.com, the GitHub API, nodejs.org and endoflife.date, with an 8 second timeout each.</li>
 <li>For Node, "latest" is the latest LTS.</li>
 </ul>
