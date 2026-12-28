@@ -9,8 +9,8 @@ import httpx
 import pytest
 from typer.testing import CliRunner
 
+from evals.mocks import StubAgent
 from morning_agents import cli
-from morning_agents.agents.base import BaseAgent
 from morning_agents.orchestrator.dag_executor import execute_dag
 from morning_agents.skills.mcp_utils import ToolError
 
@@ -26,22 +26,17 @@ def test_an_unknown_run_id_is_named(args, tmp_path, monkeypatch) -> None:
     assert "Run not found: nope" in result.output
 
 
-class Broken(BaseAgent):
-    name = display_name = "a"
-    mcp_servers: list[str] = []
-    error: Exception
-
-    def get_system_prompt(self) -> str:
-        return ""
+class Broken(StubAgent):
+    def __init__(self, error: Exception) -> None:
+        super().__init__()
+        self.raises = error
 
     async def run(self, sessions, upstream=None):
-        raise self.error
+        raise self.raises
 
 
 async def _error_from(error: Exception) -> str:
-    agent = Broken()
-    agent.error = error
-    result = await execute_dag({"a": agent}, {}, asyncio.Semaphore(1))
+    result = await execute_dag({"a": Broken(error)}, {}, asyncio.Semaphore(1))
     return result.results["a"].error
 
 
@@ -53,13 +48,14 @@ async def test_a_missing_key_is_named_without_a_traceback(caplog) -> None:
     assert not any(r.exc_info for r in caplog.records)
 
 
-async def test_a_rejected_key_has_no_traceback(caplog) -> None:
+async def test_expected_errors_have_no_traceback(caplog) -> None:
     request = httpx.Request("POST", "https://api.anthropic.com")
     rejected = anthropic.AuthenticationError(
         "401 invalid x-api-key", response=httpx.Response(401, request=request), body=None
     )
     assert "invalid x-api-key" in await _error_from(rejected)
     assert "brew broke" in await _error_from(ToolError("brew broke"))
+    assert await _error_from(TimeoutError()) == "Agent timed out"
     assert not any(r.exc_info for r in caplog.records)
 
 

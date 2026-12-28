@@ -1,7 +1,9 @@
 """Unit tests for morning_agents.skills.mcp_utils. No API calls."""
 from __future__ import annotations
 
+import asyncio
 import json
+from contextlib import nullcontext
 
 import pytest
 
@@ -50,25 +52,28 @@ def test_a_tool_error_keeps_its_message() -> None:
         parse_tool_result(result)
 
 
-@pytest.mark.parametrize("failures, works", [(0, True), (1, True), (2, False)])
-async def test_a_tool_call_is_tried_twice(monkeypatch, failures, works) -> None:
+@pytest.mark.parametrize(
+    "failures, hangs, error",
+    [(0, False, None), (1, False, None), (2, False, ConnectionError), (1, True, None), (2, True, TimeoutError)],
+)
+async def test_a_tool_call_is_tried_twice(monkeypatch, failures, hangs, error) -> None:
     calls = 0
 
     class Session:
         async def call_tool(self, name, arguments):
             nonlocal calls
             calls += 1
-            if calls <= failures:
-                raise ConnectionError("dropped")
-            return "ok"
+            if calls > failures:
+                return "ok"
+            if hangs:
+                await asyncio.Event().wait()
+            raise ConnectionError("dropped")
 
     async def no_wait(_seconds) -> None:
         pass
 
     monkeypatch.setattr(mcp_utils.asyncio, "sleep", no_wait)
-    if works:
-        assert await mcp_utils.call_tool(Session(), "t", {}) == "ok"
-    else:
-        with pytest.raises(ConnectionError):
-            await mcp_utils.call_tool(Session(), "t", {})
+    with pytest.raises(error) if error else nullcontext():
+        async with asyncio.timeout(2):  # so a broken tool timeout fails here and never hangs the suite
+            assert await mcp_utils.call_tool(Session(), "t", {}, timeout=0.05) == "ok"
     assert calls == min(failures + 1, 2)

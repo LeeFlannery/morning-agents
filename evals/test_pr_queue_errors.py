@@ -1,4 +1,4 @@
-"""PR Queue must report an error, not an all-clear, when GitHub search fails. No API calls."""
+"""PR Queue reports an error, not an all-clear, when GitHub search fails, and ranks what it finds. No API calls."""
 from __future__ import annotations
 
 import json
@@ -6,7 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from evals.mocks import FakeClaude
+from evals.mocks import ByArguments, FakeClaude, MockMCPSession
 from morning_agents.orchestrator import Orchestrator
 from morning_agents.orchestrator.server_manager import ServerManager
 
@@ -117,9 +117,11 @@ def _pr(number: int, repo: str = "lee/v0-page") -> dict:
 async def test_claude_sees_one_way_to_name_a_pr(pr_queue, monkeypatch) -> None:
     claude = FakeClaude({"findings": [{"pr": "lee/v0-page#36", "severity": "warning", "detail": "Ready to merge."}]})
     monkeypatch.setattr(pr_queue, "_client", claude)
-    session = FakeSession(_result(json.dumps({"total_count": 1, "items": [_pr(36)]})))
+    session = FakeSession(_result(json.dumps({"total_count": 1, "items": [{**_pr(36), "draft": True}]})))
     [finding] = (await pr_queue.PRQueueAgent().run({"github-mcp": session})).findings
     assert finding.detail == "Ready to merge."
+    assert finding.metadata["url"] == "https://github.com/lee/v0-page/pull/36"
+    assert '"draft": true' in claude.prompts[0]
     assert '"pr": "lee/v0-page#36"' in claude.prompts[0]
     for noise in ("7315879202", "99887766", "5544332211", "SECRET BODY"):
         assert noise not in claude.prompts[0]
@@ -134,14 +136,20 @@ async def test_prs_past_the_first_page_are_mentioned(pr_queue, monkeypatch) -> N
 
 
 @pytest.mark.parametrize(
-    "priority, severity", [("action", "action_needed"), ("warning", "warning"), ("info", "info"), ("huh", "warning")]
+    "search, priority, severity",
+    [
+        ("review-requested:", "action", "action_needed"),
+        ("review-requested:", "info", "info"),
+        ("review-requested:", "huh", "warning"),
+        ("author:", "warning", "warning"),
+        ("author:", "huh", "info"),
+    ],
 )
-async def test_claudes_priority_sets_the_severity(pr_queue, monkeypatch, priority, severity) -> None:
-    claude = FakeClaude({"findings": [{"pr": "lee/v0-page#36", "severity": priority, "detail": "x"}]})
-    monkeypatch.setattr(pr_queue, "_client", claude)
-    session = FakeSession(_result(json.dumps({"total_count": 1, "items": [{**_pr(36), "draft": True}]})))
-    # The fake answers both searches, so this PR awaits review, and "huh" falls back to a warning.
+async def test_claudes_priority_sets_the_severity(pr_queue, monkeypatch, search, priority, severity) -> None:
+    """An unknown priority falls back to a warning for a review and info for your own PR."""
+    reply = {"findings": [{"pr": "lee/v0-page#36", "severity": priority, "detail": "x"}]}
+    monkeypatch.setattr(pr_queue, "_client", FakeClaude(reply))
+    found = {"review-requested:": [], "author:": [], search: [_pr(36)]}
+    session = MockMCPSession({"search_pull_requests": ByArguments(found)})
     [finding] = (await pr_queue.PRQueueAgent().run({"github-mcp": session})).findings
     assert finding.severity.value == severity
-    assert finding.metadata["url"] == "https://github.com/lee/v0-page/pull/36"
-    assert '"draft": true' in claude.prompts[0]

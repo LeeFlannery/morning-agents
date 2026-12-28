@@ -1,9 +1,11 @@
-"""Unit tests for how the judge's verdict is read. No API calls."""
+"""Unit tests for how the judge's verdict is read and rechecked. No API calls."""
 from __future__ import annotations
 
 from types import SimpleNamespace
 
 import pytest
+
+from evals import judge
 
 
 @pytest.fixture
@@ -93,9 +95,6 @@ def test_judge_refuses_input_it_would_have_to_cut(monkeypatch: pytest.MonkeyPatc
     ],
 )
 async def test_a_failed_check_passes_only_if_both_rechecks_do(monkeypatch, verdicts, recheck, passed) -> None:
-    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key-not-used")
-    from evals import judge
-
     left = list(verdicts)
 
     async def create(**_kwargs) -> SimpleNamespace:
