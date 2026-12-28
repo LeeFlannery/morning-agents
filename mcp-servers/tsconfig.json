@@ -4,6 +4,7 @@
     "module": "ESNext",
     "moduleResolution": "bundler",
     "strict": true,
+    "types": ["bun"],
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "skipLibCheck": true,

@@ -10,6 +10,18 @@ listed under **Breaking**.
 
 ## [Unreleased]
 
+**The big one: ESLint is gone, and Oxlint replaces it.** ESLint could not run
+with TypeScript 7 and held the dashboard back. Oxlint can, keeps the
+dashboard's lint rules, and takes the place of six packages. ([#40])
+
+### Changed
+
+- The dashboard is linted by Oxlint instead of ESLint and its plugins. The
+  rules now live in `dashboard/.oxlintrc.json`. ([#40])
+- The dashboard and the MCP servers use TypeScript 7, up from 6 and 5. ([#40])
+- Every pull request now type-checks the MCP servers, and lints, type-checks
+  and builds the dashboard. Before, a broken dashboard could pass. ([#40])
+
 ## [0.0.5] - 2026-12-27
 
 First tagged release. Earlier builds showed 0.1.x labels and were never
@@ -68,3 +80,4 @@ released. This is what the project does at this point.
 [#34]: https://github.com/LeeFlannery/morning-agents/pull/34
 [#36]: https://github.com/LeeFlannery/morning-agents/pull/36
 [#37]: https://github.com/LeeFlannery/morning-agents/pull/37
+[#40]: https://github.com/LeeFlannery/morning-agents/pull/40

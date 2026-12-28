@@ -22,9 +22,12 @@ jobs:
       - name: Run the tests that need no keys
         run: uv run pytest -m "not golden and not live"
       - uses: oven-sh/setup-bun@v2
-      - name: Run the MCP server tests
-        run: bun test
+      - name: Type-check and test the MCP servers
+        run: bun install --frozen-lockfile && bun run typecheck && bun test
         working-directory: mcp-servers
+      - name: Lint, type-check and build the dashboard
+        run: bun install --frozen-lockfile && bun run lint && bun run build
+        working-directory: dashboard
 
   golden-evals:
     name: golden-evals
