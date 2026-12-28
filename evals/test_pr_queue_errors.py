@@ -6,6 +6,10 @@ from types import SimpleNamespace
 
 import pytest
 
+from evals.mocks import FakeClaude
+from morning_agents.orchestrator import Orchestrator
+from morning_agents.orchestrator.server_manager import ServerManager
+
 
 @pytest.fixture
 def pr_queue(monkeypatch: pytest.MonkeyPatch):
@@ -13,6 +17,7 @@ def pr_queue(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key-not-used")
     from morning_agents.agents import pr_queue as module
 
+    monkeypatch.setattr(module, "GITHUB_USERNAME", "lee")
     return module
 
 
@@ -64,7 +69,7 @@ async def test_empty_search_is_still_an_all_clear(pr_queue) -> None:
 
 
 def test_parse_accepts_a_bare_list(pr_queue) -> None:
-    assert pr_queue.parse_search_result(_result('[{"number": 1}]')) == [{"number": 1}]
+    assert pr_queue.parse_search_result(_result('[{"number": 1}]')) == ([{"number": 1}], 1)
 
 
 # The exact reply github-mcp-server gives when a search matches nothing.
@@ -81,3 +86,48 @@ def test_missing_items_with_a_nonzero_count_is_an_error(pr_queue) -> None:
     broken = '{"total_count":3,"incomplete_results":false,"search_type":"lexical"}'
     with pytest.raises(pr_queue.GitHubSearchError):
         pr_queue.parse_search_result(_result(broken))
+
+
+@pytest.mark.parametrize("missing", ["GITHUB_TOKEN", "GITHUB_USERNAME"])
+async def test_a_missing_variable_is_named_and_starts_no_server(pr_queue, monkeypatch, missing) -> None:
+    monkeypatch.setenv("GITHUB_TOKEN", "test-token-not-used")
+    monkeypatch.setenv("GITHUB_USERNAME", "lee")
+    monkeypatch.delenv(missing)
+    started: set[str] = set()
+
+    async def start_servers(self, needed: set[str]) -> None:
+        started.update(needed)
+
+    monkeypatch.setattr(ServerManager, "start_servers", start_servers)
+    briefing = await Orchestrator([pr_queue.PRQueueAgent], persist=False).run()
+    [result] = briefing.agent_results
+    assert (result.status.value, result.error) == ("error", f"{missing} not set")
+    assert started == set()
+
+
+def _pr(number: int, repo: str = "lee/v0-page") -> dict:
+    """Shaped like a real search result, which has a long internal id besides its number."""
+    return {
+        "id": 7315879166 + number, "number": number, "title": f"PR {number}", "body": "SECRET BODY",
+        "html_url": f"https://github.com/{repo}/pull/{number}", "user": {"login": "lee", "id": 99887766},
+        "created_at": "2026-03-24T15:00:00Z", "labels": [{"name": "bug", "id": 5544332211}],
+    }
+
+
+async def test_claude_sees_one_way_to_name_a_pr(pr_queue, monkeypatch) -> None:
+    claude = FakeClaude({"findings": [{"pr": "lee/v0-page#36", "severity": "warning", "detail": "Ready to merge."}]})
+    monkeypatch.setattr(pr_queue, "_client", claude)
+    session = FakeSession(_result(json.dumps({"total_count": 1, "items": [_pr(36)]})))
+    [finding] = (await pr_queue.PRQueueAgent().run({"github-mcp": session})).findings
+    assert finding.detail == "Ready to merge."
+    assert '"pr": "lee/v0-page#36"' in claude.prompts[0]
+    for noise in ("7315879202", "99887766", "5544332211", "SECRET BODY"):
+        assert noise not in claude.prompts[0]
+
+
+async def test_prs_past_the_first_page_are_mentioned(pr_queue, monkeypatch) -> None:
+    monkeypatch.setattr(pr_queue, "_client", FakeClaude({"findings": []}))
+    session = FakeSession(_result(json.dumps({"total_count": 34, "items": [_pr(n) for n in range(1, 21)]})))
+    findings = (await pr_queue.PRQueueAgent().run({"github-mcp": session})).findings
+    more = [f for f in findings if f.category == "not_shown"]
+    assert [f.title for f in more] == ["14 more PRs awaiting your review", "14 more open PRs of yours"]

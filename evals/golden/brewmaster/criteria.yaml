@@ -13,7 +13,12 @@ checks:
     description: "The details on python@3.11, git and jq, all patch upgrades, present them as low risk or routine. Fail if any of the three is empty, or is called a major, breaking or risky upgrade."
 
   - id: "doctor-warning-explained"
-    description: "The detail on the doctor_warning finding, not its title, tells the reader that /usr/local/include/node is not writable, or has an ownership or permissions problem."
+    description: "The detail on the doctor_warning finding titled '/usr/local/include/node is not writable', not its title, tells the reader that this folder is not writable, or has an ownership or permissions problem."
+    finding_match:
+      category: "doctor_warning"
+
+  - id: "doctor-advice-matches-its-warning"
+    description: "Each doctor_warning finding has a detail about its own title. The one about deprecated formulae talks about openssl@3.0, and the one about unlinked kegs talks about openssl@4. Fail if any detail is about a different warning than its title."
     finding_match:
       category: "doctor_warning"
 

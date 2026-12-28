@@ -29,6 +29,7 @@ class MyAgent(BaseAgent):
     display_name = "🔥 My Agent"
     mcp_servers = ["some-mcp"]          # must match SERVER_REGISTRY keys
     depends_on = []                     # optional: list of agent names to wait for
+    required_env = []                   # optional: variables it can't run without
     model = HAIKU                       # optional: defaults to MODEL (Sonnet)
 
     def get_system_prompt(self) -> str:

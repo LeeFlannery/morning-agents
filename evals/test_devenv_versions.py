@@ -4,6 +4,8 @@ from __future__ import annotations
 import pytest
 
 from evals.mocks import FakeClaude, MockMCPSession
+from morning_agents.config import user_path
+from morning_agents.skills.mcp_utils import ToolError
 
 
 @pytest.fixture
@@ -58,3 +60,31 @@ async def test_installed_ahead_of_lts_is_current(devenv, monkeypatch) -> None:
     )
     assert finding.metadata["version_jump"] == "current"
     assert finding.severity.value == "info"
+
+
+async def test_one_failed_check_does_not_hide_the_others(devenv, monkeypatch) -> None:
+    # check_vscode_version is missing, so the mock session answers it with an error.
+    fixtures = {
+        "check_xcode_version": {"installed": "27.3", "latest": "27.3", "cli_tools_installed": True},
+        "check_node_version": {"installed": "26.14.0", "latest_lts": "26.15.1"},
+        "check_python_version": {"installed": "3.15.3", "latest": "3.15.3"},
+    }
+    monkeypatch.setattr(devenv, "_client", FakeClaude({"findings": []}))
+    result = await devenv.DevEnvAgent().run({"devenv-mcp": MockMCPSession(fixtures)})
+    assert result.status.value == "success"
+    vscode = result.findings[1]
+    assert vscode.title == "VS Code: unknown → unknown (unknown)"
+    assert "Unknown tool: check_vscode_version" in vscode.detail
+    assert [f.metadata["version_jump"] for f in result.findings] == ["current", "unknown", "minor", "current"]
+    assert {c.tool: c.success for c in result.tool_calls}["check_vscode_version"] is False
+
+
+async def test_every_check_failing_is_an_error(devenv, monkeypatch) -> None:
+    monkeypatch.setattr(devenv, "_client", FakeClaude({"findings": []}))
+    with pytest.raises(ToolError, match="every check failed"):  # the orchestrator reports it
+        await devenv.DevEnvAgent().run({"devenv-mcp": MockMCPSession({})})
+
+
+def test_servers_get_the_users_path_without_this_projects_python() -> None:
+    """`uv run` puts .venv/bin first, which would hide the user's own python3."""
+    assert user_path("/repo/.venv/bin:/Users/me/.nvm/bin:/usr/bin", "/repo/.venv") == "/Users/me/.nvm/bin:/usr/bin"

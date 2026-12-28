@@ -6,6 +6,7 @@
     "total_count": 2,
     "items": [
       {
+        "id": 7315879001,
         "number": 45,
         "title": "Add morning-agents eval CLI command",
         "state": "open",
@@ -20,6 +21,7 @@
         "labels": []
       },
       {
+        "id": 7315879002,
         "number": 101,
         "title": "Rewrite the dashboard run table",
         "state": "open",

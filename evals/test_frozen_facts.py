@@ -46,14 +46,28 @@ async def test_brewmaster_facts(monkeypatch) -> None:
         "jq": ("patch", "info"),
         "visual-studio-code": ("minor", "warning"),
     }
-    [doctor] = [f for f in result.findings if f.category == "doctor_warning"]
-    assert doctor.title == "brew doctor: /usr/local/include/node is not writable."
+    assert [f.title for f in result.findings if f.category == "doctor_warning"] == [
+        "brew doctor: /usr/local/include/node is not writable.",
+        "brew doctor: Some installed formulae are deprecated or disabled.",
+        "brew doctor: You have unlinked kegs in your Cellar.",
+    ]
+
+
+async def test_doctor_advice_stays_with_its_warning(monkeypatch) -> None:
+    """Claude once answered in its own order, and three of five warnings got another's advice."""
+    reply = {"doctor_warnings": [{"id": 3, "detail": "link it"}, {"id": "1", "detail": "chown it"}, {"id": 9, "detail": "?"}]}
+    result, claude = await _run(monkeypatch, suites.BREWMASTER, reply)
+    node, deprecated, unlinked = [f.detail for f in result.findings if f.category == "doctor_warning"]
+    assert (node, unlinked) == ("chown it", "link it")
+    assert "openssl@3.0" in deprecated  # no advice, so brew's own text
+    assert '"id": 3' in claude.prompts[0]
 
 
 async def test_an_invented_doctor_warning_cannot_replace_the_real_one(monkeypatch) -> None:
-    result, _ = await _run(monkeypatch, suites.BREWMASTER, {"doctor_warnings": ["Your cache is large."]})
-    [doctor] = [f for f in result.findings if f.category == "doctor_warning"]
-    assert "/usr/local/include/node is not writable" in doctor.title
+    result, _ = await _run(monkeypatch, suites.BREWMASTER, {"doctor_warnings": [{"id": 1, "detail": "Your cache is large."}]})
+    doctor = [f for f in result.findings if f.category == "doctor_warning"]
+    assert "/usr/local/include/node is not writable" in doctor[0].title
+    assert len(doctor) == 3
 
 
 async def test_brewmaster_long_list_facts(monkeypatch) -> None:
@@ -115,9 +129,9 @@ async def test_frozen_prs_keep_their_age(monkeypatch) -> None:
 
 async def test_pr_queue_matches_claudes_findings_by_repo_and_number(monkeypatch) -> None:
     reply = {"findings": [
-        {"pr_id": "#45", "repo": "hushcut", "severity": "action", "detail": "theirs"},
-        {"pr_id": 45, "repo": "LeeFlannery/morning-agents", "severity": "info", "detail": "mine"},
-        {"pr_id": "999", "repo": "LeeFlannery/hushcut", "severity": "action", "detail": "made up"},
+        {"pr": "hushcut#45", "severity": "action", "detail": "theirs"},
+        {"pr": "leeflannery/morning-agents#45", "severity": "info", "detail": "mine"},
+        {"pr": "LeeFlannery/hushcut#999", "severity": "action", "detail": "made up"},
     ]}
     result, _ = await _run(monkeypatch, suites.PR_QUEUE, reply)
     details = {(f.metadata["repo"], f.metadata["pr_id"]): (f.detail, f.severity.value) for f in result.findings}
@@ -129,7 +143,7 @@ async def test_pr_queue_matches_claudes_findings_by_repo_and_number(monkeypatch)
 async def test_brewmaster_all_clear_needs_a_healthy_doctor(monkeypatch) -> None:
     async def titles(doctor: dict) -> list[str]:
         fixtures = {"list_outdated": {"formulae": [], "casks": []}, "get_doctor_status": doctor}
-        monkeypatch.setattr(brewmaster, "_client", FakeClaude({"doctor_warnings": ["Invented."]}))
+        monkeypatch.setattr(brewmaster, "_client", FakeClaude({"doctor_warnings": [{"id": 1, "detail": "Invented."}]}))
         result = await brewmaster.BrewmasterAgent().run({"homebrew-mcp": suites.MockMCPSession(fixtures)})
         return [f.title for f in result.findings]
 

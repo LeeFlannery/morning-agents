@@ -2,31 +2,13 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
 import { version } from "../package.json";
+import { run } from "../exec";
 import { parseDoctor } from "./doctor";
-
-// The user's own PATH comes first, because brew doctor reports on it. The rest
-// is for runs that start with a minimal PATH, such as from cron.
-const PATH = [process.env.PATH, "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"].filter(Boolean).join(":");
 
 const server = new McpServer({
   name: "homebrew-mcp",
   version,
 });
-
-async function brewExec(args: string[]): Promise<{ stdout: string; stderr: string }> {
-  const proc = Bun.spawn(["brew", ...args], {
-    env: { ...process.env, PATH },
-    stderr: "pipe",
-  });
-
-  const [stdout, stderr] = await Promise.all([
-    new Response(proc.stdout).text(),
-    new Response(proc.stderr).text(),
-  ]);
-
-  await proc.exited;
-  return { stdout, stderr };
-}
 
 // ─── list_outdated ────────────────────────────────────────────────────────────
 
@@ -35,7 +17,7 @@ server.tool(
   "List all outdated Homebrew formulae and casks",
   {},
   async () => {
-    const { stdout, stderr } = await brewExec(["outdated", "--json=v2"]);
+    const { stdout, stderr } = await run("brew", ["outdated", "--json=v2"]);
 
     if (!stdout.trim()) {
       return {
@@ -87,7 +69,7 @@ server.tool(
   "Get details about a specific Homebrew package",
   { name: z.string().describe("Package name (formula or cask)") },
   async ({ name }) => {
-    const { stdout, stderr } = await brewExec(["info", "--json=v2", name]);
+    const { stdout, stderr } = await run("brew", ["info", "--json=v2", name]);
 
     if (!stdout.trim()) {
       return {
@@ -146,7 +128,7 @@ server.tool(
   "Run brew doctor and return health warnings",
   {},
   async () => {
-    const { stdout, stderr } = await brewExec(["doctor"]);
+    const { stdout, stderr } = await run("brew", ["doctor"]);
     return {
       content: [{
         type: "text",

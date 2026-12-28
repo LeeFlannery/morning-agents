@@ -89,7 +89,7 @@ uv run morning-agents diff brief-2026-03-15-071418 --run-b brief-2026-03-16-0702
 |---|---|---|
 | `--run-b` | most recent run | The run to compare against the baseline. |
 
-A run ID that doesn't exist ends in a Python traceback (`FileNotFoundError`).
+It also exits `1` if a run doesn't exist.
 
 `eval` and `diff` use the `evals` package, which is not part of the global install, so run them with `uv run` from the repo folder.
 
@@ -114,5 +114,7 @@ cd dashboard
 bun install
 bun dev
 ```
+
+Vite runs on Node, and needs 20.19 or later, or 22.12 or later. If `bun dev` fails with `Unexpected token`, your shell has an older Node first: run `nvm use 22`, or the same in your version manager.
 
 Open `http://localhost:5173`. It reads `runs/` through the Vite dev server, so it works under `bun dev` only.

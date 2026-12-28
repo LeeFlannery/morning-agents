@@ -16,7 +16,7 @@ from morning_agents.contracts.models import (
     Severity,
     ToolCall,
 )
-from morning_agents.skills.mcp_utils import call_tool, extract_json, parse_failure_message, parse_tool_result
+from morning_agents.skills.mcp_utils import ToolError, call_tool, extract_json, parse_failure_message, parse_tool_result
 from morning_agents.skills.semver import classify
 from morning_agents.skills.severity import from_version_jump
 from morning_agents.skills.timing import elapsed_ms, ms_timer
@@ -24,6 +24,14 @@ from morning_agents.skills.timing import elapsed_ms, ms_timer
 _client = anthropic.AsyncAnthropic()
 
 _TOOL_NAMES = {"xcode": "Xcode", "vscode": "VS Code", "node": "Node.js", "python": "Python"}
+
+
+async def _check(session: ClientSession, tool_id: str) -> dict:
+    """Versions of one tool. A failed check is reported as unknown, so it can't hide the others."""
+    try:
+        return parse_tool_result(await call_tool(session, f"check_{tool_id}_version", {}))
+    except Exception as e:
+        return {"error": str(e) or type(e).__name__}
 
 
 class DevEnvAgent(BaseAgent):
@@ -55,19 +63,15 @@ class DevEnvAgent(BaseAgent):
 
         # ── Step 1: fetch all version checks concurrently ─────────────────────
         with ms_timer() as elapsed:
-            xcode_result, vscode_result, node_result, python_result = await asyncio.gather(
-                call_tool(session, "check_xcode_version", {}),
-                call_tool(session, "check_vscode_version", {}),
-                call_tool(session, "check_node_version", {}),
-                call_tool(session, "check_python_version", {}),
-            )
-        for tool_name in ("check_xcode_version", "check_vscode_version", "check_node_version", "check_python_version"):
-            tool_calls.append(ToolCall(tool=tool_name, server="devenv-mcp", duration_ms=elapsed[0], success=True))
-
-        xcode = parse_tool_result(xcode_result)
-        vscode = parse_tool_result(vscode_result)
-        node = parse_tool_result(node_result)
-        python = parse_tool_result(python_result)
+            results = await asyncio.gather(*(_check(session, tool_id) for tool_id in _TOOL_NAMES))
+        checks = dict(zip(_TOOL_NAMES, results))
+        for tool_id, data in checks.items():
+            tool_calls.append(ToolCall(
+                tool=f"check_{tool_id}_version", server="devenv-mcp", duration_ms=elapsed[0], success="error" not in data,
+            ))
+        if all("error" in data for data in results):
+            raise ToolError(f"every check failed: {results[0]['error']}")
+        xcode, vscode, node, python = results
 
         # ── Step 2: Claude reasoning ──────────────────────────────────────────
         def _for_claude(tool_id: str, data: dict, latest_key: str = "latest") -> dict:
@@ -97,17 +101,7 @@ class DevEnvAgent(BaseAgent):
         try:
             parsed = extract_json(response.content[0].text)
         except json.JSONDecodeError:
-            completed_at = datetime.now(tz=timezone.utc)
-            return AgentResult(
-                agent_name=self.name,
-                agent_display_name=self.display_name,
-                status=AgentStatus.error,
-                started_at=started_at,
-                completed_at=completed_at,
-                duration_ms=elapsed_ms(started_at, completed_at),
-                tool_calls=tool_calls,
-                error=parse_failure_message(response),
-            )
+            return self._error(started_at, tool_calls, parse_failure_message(response))
 
         now = datetime.now(tz=timezone.utc)
 
@@ -129,6 +123,7 @@ class DevEnvAgent(BaseAgent):
         for i, (tool_id, (tool_installed, tool_latest)) in enumerate(reported.items(), start=1):
             tool_name = _TOOL_NAMES[tool_id]
             item = assessed.get(tool_id, {})
+            check_error = checks[tool_id].get("error")
             installed = str(tool_installed or "unknown")
             latest = str(tool_latest or "unknown")
 
@@ -155,7 +150,7 @@ class DevEnvAgent(BaseAgent):
                 category=category,
                 severity=severity,
                 title=f"{tool_name}: {installed} → {latest} ({jump})" if installed != "not_installed" else f"{tool_name}: not installed",
-                detail=str(item.get("detail") or ""),
+                detail=f"Check failed: {check_error}" if check_error else str(item.get("detail") or ""),
                 metadata={
                     "tool_id": tool_id,
                     "tool": tool_name,
