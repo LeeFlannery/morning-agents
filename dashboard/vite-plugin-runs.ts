@@ -2,7 +2,7 @@ import type { Plugin } from "vite";
 import fs from "node:fs";
 import path from "node:path";
 
-const RUNS_DIR = path.resolve(__dirname, "../runs");
+const RUNS_DIR = path.resolve(import.meta.dirname, "../runs");
 
 export function runsPlugin(): Plugin {
   return {
@@ -22,11 +22,16 @@ export function runsPlugin(): Plugin {
             .sort()
             .reverse();
 
-          const manifest = files.map((f) => {
-            const raw = JSON.parse(
-              fs.readFileSync(path.join(RUNS_DIR, f), "utf-8")
-            );
-            return {
+          const manifest = files.flatMap((f) => {
+            let raw;
+            try {
+              raw = JSON.parse(fs.readFileSync(path.join(RUNS_DIR, f), "utf-8"));
+            } catch (e) {
+              // One bad file must not hide every other run
+              server.config.logger.warn(`Skipped unreadable run ${f}: ${e}`);
+              return [];
+            }
+            return [{
               id: raw.briefing_id,
               file: f,
               generated_at: raw.generated_at,
@@ -38,7 +43,7 @@ export function runsPlugin(): Plugin {
               total_findings: raw.summary?.total_findings ?? 0,
               by_severity: raw.summary?.by_severity ?? {},
               cross_reference_count: raw.cross_references?.length ?? 0,
-            };
+            }];
           });
 
           res.setHeader("Content-Type", "application/json");

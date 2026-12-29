@@ -1,4 +1,5 @@
 import type { Severity } from "../schemas";
+import { fade } from "../utils";
 
 const SEVERITY_CONFIG: Record<
   Severity,
@@ -30,7 +31,7 @@ export function SeverityBadge({ severity }: { severity: Severity }) {
         fontFamily: "var(--font-mono)",
         color: cfg.color,
         background: cfg.bg,
-        border: `1px solid ${cfg.color}30`,
+        border: `1px solid ${fade(cfg.color, 19)}`,
         letterSpacing: "0.03em",
         minWidth: "52px",
         justifyContent: "center",
