@@ -43,6 +43,8 @@ dashboard's lint rules, and takes the place of six packages. ([#40])
 - Dashboard: the run list scrolls in a narrow window, works from the keyboard,
   and a finding's advice can be selected and copied. ([#42])
 - "1 finding", not "1 findings", in the terminal and the dashboard. ([#42])
+- The golden evals' judge writes its reasoning before its verdict. Before, it
+  could explain why a check passed and still record a fail. ([#43])
 
 ## [0.0.5] - 2026-12-27
 
@@ -105,3 +107,4 @@ released. This is what the project does at this point.
 [#40]: https://github.com/LeeFlannery/morning-agents/pull/40
 [#41]: https://github.com/LeeFlannery/morning-agents/pull/41
 [#42]: https://github.com/LeeFlannery/morning-agents/pull/42
+[#43]: https://github.com/LeeFlannery/morning-agents/pull/43

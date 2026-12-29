@@ -22,6 +22,11 @@ def test_reads_a_passing_verdict() -> None:
     assert result.reasoning == 'PR "45" is listed'
 
 
+def test_judge_reasons_before_its_verdict() -> None:
+    schema = judge.VERDICT_TOOL["input_schema"]
+    assert list(schema["properties"]) == schema["required"] == ["reasoning", "passed"]
+
+
 def test_reads_a_failing_verdict() -> None:
     result = judge._parse_judge_response("c1", _response(_verdict(passed=False, reasoning="missing")))
     assert result.passed is False

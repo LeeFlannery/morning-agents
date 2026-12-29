@@ -27,16 +27,18 @@ def _block(label: str, value: object) -> str:
     return text
 
 
+# The judge fills the fields in this order. With `passed` first it had to answer
+# before it reasoned, and could record a fail while writing "criterion is met".
 VERDICT_TOOL = {
     "name": "record_verdict",
     "description": "Record whether the agent's findings meet the criterion.",
     "input_schema": {
         "type": "object",
         "properties": {
-            "passed": {"type": "boolean"},
             "reasoning": {"type": "string", "description": "Short step-by-step explanation."},
+            "passed": {"type": "boolean", "description": "The conclusion of the reasoning."},
         },
-        "required": ["passed", "reasoning"],
+        "required": ["reasoning", "passed"],
     },
 }
 
