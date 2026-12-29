@@ -30,7 +30,7 @@ The agents' code decides the facts: versions, jumps, severities, which pull requ
 
 1. **Frozen fixtures.** Each folder in `evals/golden/` holds the tool output for one suite. `MockMCPSession` in `evals/mocks.py` replays it, so no MCP server runs.
 2. **The agent runs for real.** It calls Claude with the frozen data and builds `Finding` objects as usual.
-3. **The judge grades it.** `evals/judge.py` sends the input, the findings and one criterion at a time to the judge model (`JUDGE_MODEL` in `config.py`, currently Claude Haiku 4.5). The judge records `passed` and its reasoning through a forced tool call.
+3. **The judge grades it.** `evals/judge.py` sends the input, the findings and one criterion at a time to the judge model (`JUDGE_MODEL` in `config.py`, currently Claude Haiku 4.5). The judge writes its reasoning first, then records `passed` through a forced tool call.
 4. **Every check has to pass.** A failed check goes to the judge twice more, and is overturned only if both disagree with the first verdict.
 
 | Suite | Checks |
