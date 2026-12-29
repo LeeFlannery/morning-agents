@@ -1079,7 +1079,7 @@
 <ol>
 <li><strong>Frozen fixtures.</strong> Each folder in <code>evals/golden/</code> holds the tool output for one suite. <code>MockMCPSession</code> in <code>evals/mocks.py</code> replays it, so no MCP server runs.</li>
 <li><strong>The agent runs for real.</strong> It calls Claude with the frozen data and builds <code>Finding</code> objects as usual.</li>
-<li><strong>The judge grades it.</strong> <code>evals/judge.py</code> sends the input, the findings and one criterion at a time to the judge model (<code>JUDGE_MODEL</code> in <code>config.py</code>, currently Claude Haiku 4.5). The judge records <code>passed</code> and its reasoning through a forced tool call.</li>
+<li><strong>The judge grades it.</strong> <code>evals/judge.py</code> sends the input, the findings and one criterion at a time to the judge model (<code>JUDGE_MODEL</code> in <code>config.py</code>, currently Claude Haiku 4.5). The judge writes its reasoning first, then records <code>passed</code> through a forced tool call.</li>
 <li><strong>Every check has to pass.</strong> A failed check goes to the judge twice more, and is overturned only if both disagree with the first verdict.</li>
 </ol>
 <table>
