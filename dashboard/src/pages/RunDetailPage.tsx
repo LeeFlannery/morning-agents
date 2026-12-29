@@ -2,8 +2,9 @@ import { useParams, useNavigate } from "@tanstack/react-router";
 import { useRun } from "../api";
 import { AgentCard } from "../components/AgentCard";
 import { DagStages } from "../components/DagStages";
+import { BackToList } from "../components/BackToList";
 import { SeverityBadge } from "../components/SeverityBadge";
-import { fmtDate } from "../utils";
+import { countOf, fmtDate } from "../utils";
 import type { AgentStatus, Severity } from "../schemas";
 
 export function RunDetailPage() {
@@ -28,18 +29,7 @@ export function RunDetailPage() {
         <div className="text-sm mb-2" style={{ color: "var(--color-error)" }}>
           Run not found
         </div>
-        <button
-          onClick={() => navigate({ to: "/" })}
-          className="text-xs"
-          style={{
-            color: "var(--color-accent)",
-            background: "none",
-            border: "none",
-            cursor: "pointer",
-          }}
-        >
-          ← Back to list
-        </button>
+        <BackToList />
       </div>
     );
   }
@@ -98,7 +88,7 @@ export function RunDetailPage() {
               <span>{fmtDate(run.generated_at)}</span>
               <span style={{ color: "var(--color-text-muted)" }}>·</span>
               <span>
-                {s.agents_run} agent{s.agents_run !== 1 ? "s" : ""}
+                {countOf(s.agents_run, "agent")}
               </span>
               <span style={{ color: "var(--color-text-muted)" }}>·</span>
               <span
@@ -125,7 +115,7 @@ export function RunDetailPage() {
               className="text-sm"
               style={{ color: "var(--color-text-secondary)" }}
             >
-              {s.total_findings} findings
+              {countOf(s.total_findings, "finding")}
             </span>
             {(["action_needed", "warning", "info"] as Severity[]).map((sev) => {
               const count = s.by_severity[sev];

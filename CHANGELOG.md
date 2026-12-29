@@ -23,6 +23,8 @@ dashboard's lint rules, and takes the place of six packages. ([#40])
   and builds the dashboard. Before, a broken dashboard could pass. ([#40])
 - `history` lists each run by its ID, ready to pass to `show` and `diff`. ([#41])
 - The dashboard's run list shows run IDs too, in place of the time. ([#42])
+- The dashboard's dimmest text is lighter, so labels and times are readable.
+  ([#42])
 
 ### Fixed
 
@@ -32,6 +34,15 @@ dashboard's lint rules, and takes the place of six packages. ([#40])
 - Dashboard: agent icons no longer touch the agent names, and failed agents get
   a faint red border instead of a bright white line. ([#42])
 - The dashboard starts without a warning from Vite about its config. ([#42])
+- Dashboard: comparing two runs always uses the older one as the baseline.
+  Before, it went by the order you ticked them. ([#42])
+- Dashboard: a comparison marks an agent that went from working to partial as a
+  regression, and one that failed both times as "failed in both". ([#42])
+- Dashboard: one unreadable file in `runs/` no longer breaks the run list, and a
+  missing run says so at once instead of after several seconds. ([#42])
+- Dashboard: the run list scrolls in a narrow window, works from the keyboard,
+  and a finding's advice can be selected and copied. ([#42])
+- "1 finding", not "1 findings", in the terminal and the dashboard. ([#42])
 
 ## [0.0.5] - 2026-12-27
 

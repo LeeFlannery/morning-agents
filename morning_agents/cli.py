@@ -45,7 +45,7 @@ def _render(briefing: BriefingOutput) -> None:
         _render_agent(result, quiet=quiet)
 
     s = briefing.summary
-    parts = [f"[bold]{s.total_findings}[/bold] findings"]
+    parts = [f"[bold]{s.total_findings}[/bold] finding{'s' if s.total_findings != 1 else ''}"]
     for sev, count in sorted(s.by_severity.items()):
         style, _ = _SEVERITY_STYLE.get(Severity(sev), ("white", sev.upper()))
         parts.append(f"[{style}]{count} {sev}[/{style}]")

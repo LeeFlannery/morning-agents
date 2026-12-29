@@ -2,20 +2,12 @@ import { useSearch, useNavigate } from "@tanstack/react-router";
 import { useRun } from "../api";
 import { SeverityBadge } from "../components/SeverityBadge";
 import { DagStages } from "../components/DagStages";
+import { BackToList } from "../components/BackToList";
 import { AgentName } from "../components/AgentName";
-import { fade } from "../utils";
+import { countOf, fade, fmtDate } from "../utils";
 import type { AgentResult, AgentStatus, BriefingOutput, Severity } from "../schemas";
 
-function fmtDate(iso: string): string {
-  return new Date(iso).toLocaleString("en-US", {
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-    timeZone: "UTC",
-  });
-}
+const STATUS_RANK: Record<AgentStatus, number> = { success: 0, partial: 1, error: 2 };
 
 function Delta({ before, after, label }: { before: number; after: number; label: string }) {
   const diff = after - before;
@@ -46,8 +38,10 @@ function AgentDiff({ nameA, resultA, resultB }: {
 }) {
   const onlyInA = resultA && !resultB;
   const onlyInB = !resultA && resultB;
-  const regression = resultA?.status === "success" && resultB?.status === "error";
-  const recovered = resultA?.status === "error" && resultB?.status === "success";
+  const change = resultA && resultB ? STATUS_RANK[resultB.status] - STATUS_RANK[resultA.status] : 0;
+  const regression = change > 0;
+  const recovered = change < 0;
+  const bothFailed = resultA?.status === "error" && resultB?.status === "error";
 
   const findingsA = new Map((resultA?.findings ?? []).map((f) => [f.id, f]));
   const findingsB = new Map((resultB?.findings ?? []).map((f) => [f.id, f]));
@@ -105,7 +99,10 @@ function AgentDiff({ nameA, resultA, resultB }: {
               RECOVERED
             </span>
           )}
-          {!regression && !recovered && !onlyInA && !onlyInB && (
+          {bothFailed && (
+            <span style={{ color: "var(--color-error)" }}>failed in both</span>
+          )}
+          {!regression && !recovered && !bothFailed && !onlyInA && !onlyInB && (
             <span style={{ color: "var(--color-text-muted)" }}>
               {newFindings.length > 0 && (
                 <span style={{ color: "var(--color-success)" }}>+{newFindings.length} </span>
@@ -178,18 +175,7 @@ export function DiffPage() {
         <div className="text-sm mb-2" style={{ color: "var(--color-text-muted)" }}>
           Select two runs from the run list to compare.
         </div>
-        <button
-          onClick={() => navigate({ to: "/" })}
-          className="text-xs"
-          style={{
-            color: "var(--color-accent)",
-            background: "none",
-            border: "none",
-            cursor: "pointer",
-          }}
-        >
-          ← Back to list
-        </button>
+        <BackToList />
       </div>
     );
   }
@@ -207,8 +193,11 @@ export function DiffPage() {
 
   if (!runA || !runB) {
     return (
-      <div className="py-24 text-center text-sm" style={{ color: "var(--color-error)" }}>
-        One or both runs could not be loaded.
+      <div className="py-24 text-center">
+        <div className="text-sm mb-2" style={{ color: "var(--color-error)" }}>
+          One or both runs could not be loaded.
+        </div>
+        <BackToList />
       </div>
     );
   }
@@ -267,7 +256,7 @@ export function DiffPage() {
               {run.briefing_id}
             </div>
             <div className="text-xs mt-0.5" style={{ color: "var(--color-text-secondary)" }}>
-              {fmtDate(run.generated_at)} UTC · {run.summary.total_findings} findings
+              {fmtDate(run.generated_at)} · {countOf(run.summary.total_findings, "finding")}
             </div>
           </div>
         ))}

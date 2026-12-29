@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useRunManifest } from "../api";
 import { SeverityBar } from "../components/SeverityBar";
-import { fmtDuration } from "../utils";
+import { countOf, fmtDuration } from "../utils";
 import type { RunManifestEntry } from "../schemas";
 
 export function RunListPage() {
@@ -10,8 +10,7 @@ export function RunListPage() {
   const navigate = useNavigate();
   const [selected, setSelected] = useState<Set<string>>(new Set());
 
-  const toggleSelect = (id: string, e: React.MouseEvent) => {
-    e.stopPropagation();
+  const toggleSelect = (id: string) => {
     setSelected((prev) => {
       const next = new Set(prev);
       if (next.has(id)) {
@@ -24,7 +23,8 @@ export function RunListPage() {
   };
 
   const handleCompare = () => {
-    const [a, b] = [...selected];
+    // IDs sort by date, so the older run is always the baseline
+    const [a, b] = [...selected].sort();
     navigate({ to: "/diff", search: { a, b } });
   };
 
@@ -100,7 +100,7 @@ export function RunListPage() {
             className="text-xs mt-0.5"
             style={{ color: "var(--color-text-muted)", fontFamily: "var(--font-mono)" }}
           >
-            {runs.length} run{runs.length !== 1 ? "s" : ""}
+            {countOf(runs.length, "run")}
           </p>
         </div>
 
@@ -130,10 +130,10 @@ export function RunListPage() {
 
       {/* Table */}
       <div
-        className="rounded-lg overflow-hidden"
+        className="rounded-lg overflow-x-auto"
         style={{ border: "1px solid var(--color-border)" }}
       >
-        <table className="w-full border-collapse">
+        <table className="w-full border-collapse whitespace-nowrap">
           <thead>
             <tr
               style={{
@@ -209,6 +209,10 @@ export function RunListPage() {
                     if (window.getSelection()?.toString()) return;
                     navigate({ to: "/run/$runId", params: { runId: run.id } });
                   }}
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && e.target === e.currentTarget) e.currentTarget.click();
+                  }}
                   className="cursor-pointer transition-colors"
                   style={{
                     background: isSelected
@@ -232,18 +236,16 @@ export function RunListPage() {
                   }}
                 >
                   {/* Checkbox */}
-                  <td className="px-4 py-3" onClick={(e) => toggleSelect(run.id, e)}>
-                    <div
-                      className="w-4 h-4 rounded flex items-center justify-center"
-                      style={{
-                        border: `1px solid ${isSelected ? "var(--color-accent)" : "var(--color-border)"}`,
-                        background: isSelected ? "var(--color-accent)" : "transparent",
-                      }}
-                    >
-                      {isSelected && (
-                        <span className="text-white text-xs leading-none">✓</span>
-                      )}
-                    </div>
+                  <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
+                    <input
+                      type="checkbox"
+                      aria-label={`Compare ${run.id}`}
+                      className="block w-4 h-4 cursor-pointer"
+                      style={{ accentColor: "var(--color-accent)", colorScheme: "dark" }}
+                      checked={isSelected}
+                      disabled={!isSelected && selected.size === 2}
+                      onChange={() => toggleSelect(run.id)}
+                    />
                   </td>
 
                   {/* Run ID, which holds the UTC date and time */}

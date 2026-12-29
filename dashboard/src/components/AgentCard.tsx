@@ -4,7 +4,7 @@ import { StatusIndicator } from "./StatusIndicator";
 import { FindingRow } from "./FindingRow";
 import { SeverityBar } from "./SeverityBar";
 import { AgentName } from "./AgentName";
-import { fade } from "../utils";
+import { countOf, fade } from "../utils";
 
 function fmtMs(ms: number): string {
   if (ms < 1000) return `${ms}ms`;
@@ -103,8 +103,7 @@ export function AgentCard({ result }: { result: AgentResult }) {
             }}
           >
             <span style={{ fontFamily: "var(--font-mono)" }}>
-              {result.tool_calls.length} tool call
-              {result.tool_calls.length !== 1 ? "s" : ""}
+              {countOf(result.tool_calls.length, "tool call")}
             </span>
             <span style={{ transform: toolsOpen ? "rotate(180deg)" : "none" }}>
               ▾

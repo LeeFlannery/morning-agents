@@ -15,6 +15,7 @@ export function FindingRow({
   return (
     <div className="group">
       <button
+        aria-expanded={expanded}
         onClick={() => setExpanded((v) => !v)}
         className="w-full flex items-start gap-3 py-2 px-3 rounded text-left transition-colors"
         style={{
@@ -31,34 +32,12 @@ export function FindingRow({
         }
       >
         <SeverityBadge severity={finding.severity} />
-        <div className="flex-1 min-w-0">
-          <div
-            className="text-sm leading-snug"
-            style={{ color: "var(--color-text-primary)" }}
-          >
-            {finding.title}
-          </div>
-          {expanded && finding.detail && (
-            <div
-              className="mt-1.5 text-xs leading-relaxed"
-              style={{ color: "var(--color-text-secondary)" }}
-            >
-              {finding.detail}
-              {url && (
-                <a
-                  href={url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="ml-2 inline-flex items-center gap-0.5"
-                  style={{ color: "var(--color-accent)", textDecoration: "none" }}
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  view ↗
-                </a>
-              )}
-            </div>
-          )}
-        </div>
+        <span
+          className="flex-1 min-w-0 text-sm leading-snug"
+          style={{ color: "var(--color-text-primary)" }}
+        >
+          {finding.title}
+        </span>
         <span
           className="text-xs mt-0.5 shrink-0 transition-transform"
           style={{
@@ -69,6 +48,26 @@ export function FindingRow({
           ›
         </span>
       </button>
+      {/* Outside the button, so the text can be selected and the link is its own control */}
+      {expanded && (finding.detail || url) && (
+        <div
+          className="pb-2 pr-8 pl-[76px] text-xs leading-relaxed whitespace-pre-line"
+          style={{ color: "var(--color-text-secondary)" }}
+        >
+          {finding.detail}
+          {url && (
+            <a
+              href={url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="ml-2 inline-flex items-center gap-0.5"
+              style={{ color: "var(--color-accent)", textDecoration: "none" }}
+            >
+              view ↗
+            </a>
+          )}
+        </div>
+      )}
     </div>
   );
 }
